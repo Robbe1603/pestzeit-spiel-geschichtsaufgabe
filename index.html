@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17211f">
+  <title>Pestzeit – Das Überlebensspiel</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f3ead4;
+      --muted: #b7b29f;
+      --gold: #e2bd72;
+      --panel: #202c29;
+      --panel-light: #2a3934;
+      --line: #506158;
+      --green: #83b27d;
+      --red: #d67569;
+      --blue: #79b4c7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, #34443b 0, #202c29 42%, #17211f 100%);
+      color: var(--ink);
+      font: 16px/1.5 Georgia, "Times New Roman", serif;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+
+    .page {
+      width: min(1320px, 100%);
+      margin: 0 auto;
+      padding: 28px clamp(14px, 3vw, 36px) 40px;
+    }
+
+    .masthead { position: relative; margin-bottom: 22px; text-align: center; }
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--gold);
+      font: 700 12px/1.4 Arial, sans-serif;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      color: var(--gold);
+      font-size: clamp(32px, 6vw, 56px);
+      letter-spacing: .04em;
+      text-shadow: 0 3px 20px #0008;
+    }
+    .subtitle { margin: 4px 0 0; color: var(--muted); }
+
+    .panel {
+      border: 1px solid #536257;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #293731, #1d2825);
+      box-shadow: 0 18px 45px #0003, inset 0 1px #ffffff0b;
+    }
+
+    .setup {
+      width: min(570px, 100%);
+      margin: 32px auto;
+      padding: clamp(22px, 5vw, 42px);
+    }
+    .setup h2, .section-title {
+      margin: 0 0 12px;
+      color: var(--gold);
+      font-size: 21px;
+    }
+    .setup-copy { margin: 0 0 22px; color: var(--muted); }
+    .form-row { margin: 16px 0; }
+    .form-row[hidden] { display: none; }
+    .form-row label, .player-name label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--ink);
+      font: 700 13px Arial, sans-serif;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      outline: none;
+      background: #16211e;
+      color: var(--ink);
+    }
+    select:focus, input:focus { border-color: var(--gold); }
+    .name-list { display: grid; gap: 10px; }
+    .player-name {
+      padding: 11px;
+      border: 1px solid #ffffff12;
+      border-radius: 10px;
+      background: #ffffff07;
+    }
+    .player-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .role-description { min-height: 16px; margin: 5px 0 0; color: var(--muted); font: 11px Arial, sans-serif; }
+
+    .primary, .secondary, .action {
+      min-height: 46px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: #17211d;
+      font: 700 14px Arial, sans-serif;
+      transition: transform .15s, filter .15s, border-color .15s;
+    }
+    .primary {
+      width: 100%;
+      margin-top: 16px;
+      background: linear-gradient(135deg, #f0d18a, #c99b4e);
+      box-shadow: 0 6px 18px #0003;
+    }
+    .primary:hover, .action:hover:not(:disabled), .secondary:hover {
+      filter: brightness(1.09);
+      transform: translateY(-1px);
+    }
+
+    .game { display: none; }
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(290px, .8fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .board-wrap { padding: clamp(10px, 2vw, 22px); }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(82px, 1fr));
+      gap: clamp(4px, .8vw, 9px);
+      aspect-ratio: 1 / 1;
+    }
+    .tile {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px 7px;
+      border: 1px solid #6b715e;
+      border-radius: 10px;
+      color: #292a22;
+      text-align: center;
+      box-shadow: inset 0 1px #ffffff4d, 0 3px 8px #0002;
+    }
+    .tile-number {
+      position: absolute;
+      top: 5px;
+      left: 7px;
+      color: #443d2b;
+      font: 700 10px Arial, sans-serif;
+      opacity: .8;
+    }
+    .tile-icon {
+      position: absolute;
+      top: 4px;
+      right: 7px;
+      font-size: 15px;
+      opacity: .8;
+    }
+    .tile-name { font: 700 clamp(10px, 1.12vw, 14px)/1.15 Arial, sans-serif; }
+    .tile-note { margin-top: 5px; font: 11px/1.1 Arial, sans-serif; opacity: .78; }
+    .tile.safe { background: #c7b98e; }
+    .tile.event { background: #dfbd79; }
+    .tile.heal { background: #a9c092; }
+    .tile.harm { background: #c98e79; }
+    .tile.death { background: #ad8ca2; }
+    .tokens {
+      display: flex;
+      min-height: 19px;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 5px;
+    }
+    .token {
+      display: inline-grid;
+      width: 17px;
+      height: 17px;
+      place-items: center;
+      border: 1px solid #fff9;
+      border-radius: 50%;
+      color: white;
+      font: 700 9px Arial, sans-serif;
+      box-shadow: 0 1px 3px #0005;
+      animation: token-arrive .35s ease-out both;
+    }
+    @keyframes token-arrive {
+      from { transform: scale(.35) translateY(-8px); opacity: .3; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .board-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      border: 1px solid #46574c;
+      border-radius: 15px;
+      background:
+        linear-gradient(#1b2824e8, #1b2824e8),
+        repeating-linear-gradient(45deg, #3c493d 0 2px, transparent 2px 8px);
+      text-align: center;
+    }
+    #game.high-threat .board-center {
+      border-color: #b65b53;
+      box-shadow: inset 0 0 35px #8f373344, 0 0 22px #b34d3a33;
+    }
+    #game.critical-threat .board-wrap { border-color: #b65b53; }
+    .board-center .center-mark { margin-bottom: 6px; font-size: 36px; }
+    .dice-face {
+      display: inline-block;
+      color: #f0d18a;
+      font: 46px/1 Arial, sans-serif;
+      text-shadow: 0 4px 12px #0008;
+    }
+    .dice-face.rolling { animation: dice-roll .55s ease-in-out; }
+    @keyframes dice-roll {
+      0% { transform: rotate(0) scale(1); }
+      35% { transform: rotate(150deg) scale(1.3); }
+      70% { transform: rotate(300deg) scale(.8); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .board-center h2 { margin: 0; color: var(--gold); font-size: clamp(18px, 2.4vw, 28px); }
+    .board-center p { max-width: 330px; margin: 7px 0; color: var(--muted); font-size: 13px; }
+    .round-pill {
+      margin-top: 7px;
+      padding: 5px 12px;
+      border: 1px solid #8a7952;
+      border-radius: 30px;
+      color: var(--gold);
+      font: 700 12px Arial, sans-serif;
+    }
+    .city-status { width: min(280px, 90%); margin-top: 9px; }
+    .city-status-line { display: flex; justify-content: space-between; color: var(--muted); font: 11px Arial, sans-serif; }
+    .city-meter { height: 7px; margin-top: 4px; overflow: hidden; border-radius: 8px; background: #111a17; }
+    .city-meter-fill { width: 10%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #85b779, #d6a64c, #c95750); transition: width .4s; }
+
+    .sidebar { display: grid; gap: 14px; }
+    .side-panel { padding: 17px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 700 14px Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .player-card {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid #ffffff12;
+      border-radius: 11px;
+      background: #ffffff08;
+    }
+    .team-storage { margin-top: 8px; padding-top: 6px; border-top: 1px solid #ffffff16; }
+    .player-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px #e2bd7233; }
+    .player-card.dead { opacity: .45; }
+    .player-heading { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+    .player-field { margin-top: 2px; color: var(--muted); font: 12px Arial, sans-serif; }
+    .player-role { margin-top: 5px; color: var(--gold); font: 12px Arial, sans-serif; }
+    .player-quest { margin-top: 7px; padding-top: 7px; border-top: 1px solid #ffffff12; color: #d7d0bc; font: 11px/1.35 Arial, sans-serif; }
+    .stat-line { display: flex; justify-content: space-between; margin-top: 9px; font: 12px Arial, sans-serif; }
+    .meter {
+      height: 7px;
+      margin-top: 5px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #111a17;
+    }
+    .meter-fill { height: 100%; border-radius: inherit; transition: width .3s; }
+    .health-fill { background: linear-gradient(90deg, #b8544d, #82b77b); }
+    .infection-fill { background: linear-gradient(90deg, #82b77b, #d5a248, #bd5a50); }
+    .resources { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .resource {
+      padding: 5px 8px;
+      border: 1px solid #ffffff13;
+      border-radius: 20px;
+      background: #111a1766;
+      color: var(--ink);
+      font: 12px Arial, sans-serif;
+    }
+    .storage-note { margin: 0 0 8px; color: var(--muted); font: 12px Arial, sans-serif; }
+    .discovery-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .discovery {
+      padding: 4px 7px;
+      border: 1px solid #ffffff20;
+      border-radius: 14px;
+      color: var(--muted);
+      font: 11px Arial, sans-serif;
+    }
+    .discovery.found { border-color: #bda160; color: var(--gold); }
+    .current-turn {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .action-list { display: grid; gap: 8px; }
+    .action {
+      width: 100%;
+      padding: 10px 12px;
+      background: #d6bd82;
+      text-align: left;
+    }
+    .action:nth-child(2) { background: #9ebc8d; }
+    .action:nth-child(3) { background: #8ab1bd; }
+    .action:nth-child(4) { background: #c79bae; }
+    .action strong { display: block; font-size: 13px; }
+    .action small { display: block; margin-top: 3px; font-weight: 400; opacity: .8; }
+    .log {
+      max-height: 230px;
+      overflow-y: auto;
+      padding-right: 4px;
+      color: #d8d2bf;
+      font: 13px/1.45 Arial, sans-serif;
+    }
+    .log-entry { padding: 7px 0; border-bottom: 1px solid #ffffff10; }
+    .log-entry:first-child { color: var(--gold); }
+    .choice-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #bd9b5b;
+      border-radius: 11px;
+      background: #3c382a;
+    }
+    .choice-box p { margin: 0 0 10px; color: var(--gold); font-weight: 700; }
+    .choice-box .action { margin-top: 7px; }
+    .game-over {
+      display: none;
+      padding: 14px;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      background: #56472866;
+      color: var(--gold);
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .secondary {
+      width: 100%;
+      background: #67756a;
+      color: var(--ink);
+    }
+    .rules {
+      margin: 0;
+      color: var(--muted);
+      font: 12px/1.55 Arial, sans-serif;
+    }
+    .rules strong { color: var(--ink); }
+    .rules-menu { position: absolute; top: 50%; right: 0; z-index: 20; transform: translateY(-50%); }
+    .rules-menu summary {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      font: 700 13px Arial, sans-serif;
+      list-style: none;
+    }
+    .rules-menu summary::-webkit-details-marker { display: none; }
+    .rules-menu summary::after { content: " ▾"; color: var(--gold); }
+    .rules-menu[open] summary::after { content: " ▴"; }
+    .rules-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(380px, calc(100vw - 28px));
+      max-height: min(70vh, 500px);
+      overflow-y: auto;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #1b2623;
+      box-shadow: 0 12px 32px #0009;
+    }
+    .rules-popover h2 { margin: 0 0 8px; color: var(--gold); font: 700 15px Arial, sans-serif; }
+    .rules-popover .rules { font-size: 13px; }
+
+    body.playing { height: 100dvh; overflow: hidden; }
+    body.playing .page {
+      display: flex;
+      width: min(1500px, 100%);
+      height: 100dvh;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 6px clamp(10px, 1.8vw, 26px) 10px;
+    }
+    body.playing .masthead {
+      position: relative;
+      display: grid;
+      min-height: 45px;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      flex: 0 0 auto;
+      margin: 0 0 8px;
+    }
+    body.playing .eyebrow, body.playing .subtitle { display: none; }
+    body.playing h1 { grid-column: 2; font-size: clamp(24px, 3vw, 34px); }
+    body.playing .rules-menu { right: 0; }
+    body.playing .game { min-height: 0; flex: 1 1 auto; }
+    body.playing .game-layout {
+      height: 100%;
+      min-height: 0;
+      grid-template-columns: minmax(0, 1.65fr) minmax(330px, .82fr);
+      gap: clamp(8px, 1.2vw, 16px);
+    }
+    body.playing .board-wrap {
+      display: grid;
+      min-height: 0;
+      place-items: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+    body.playing .board {
+      width: min(100%, calc(100dvh - 76px));
+      height: min(100%, calc(100dvh - 76px));
+      grid-template-rows: repeat(5, minmax(0, 1fr));
+      gap: clamp(3px, .55vw, 7px);
+      aspect-ratio: 1;
+    }
+    body.playing .sidebar {
+      min-height: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(45px, 1fr) auto;
+      gap: 8px;
+      overflow: hidden;
+    }
+    body.playing .side-panel { min-height: 0; padding: 9px 11px; }
+    body.playing .section-title { margin-bottom: 6px; font-size: 12px; }
+    body.playing .player-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    body.playing .player-list.single-player { grid-template-columns: minmax(0, 1fr); }
+    body.playing .player-card { min-width: 0; margin: 0; padding: 7px; }
+    body.playing .player-heading { font-size: 12px; }
+    body.playing .player-field, body.playing .player-role { font-size: 10px; }
+    body.playing .player-quest { display: -webkit-box; overflow: hidden; font-size: 10px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    body.playing .stat-line { margin-top: 5px; font-size: 10px; }
+    body.playing .meter { height: 5px; margin-top: 3px; }
+    body.playing .resources { gap: 4px; margin-top: 6px; }
+    body.playing .resource { padding: 3px 6px; font-size: 10px; }
+    body.playing #team-storage-panel { padding-top: 6px; }
+    body.playing .storage-note { display: none; }
+    body.playing .action-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    body.playing .action { min-height: 0; padding: 7px 8px; border-radius: 8px; }
+    body.playing .action strong { font-size: 11px; }
+    body.playing .action small { display: -webkit-box; overflow: hidden; font-size: 9px; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    body.playing .current-turn { margin-bottom: 6px; font-size: 11px; }
+    body.playing .log-panel { display: flex; flex-direction: column; overflow: hidden; }
+    body.playing .log-panel .section-title { flex: 0 0 auto; }
+    body.playing .log { min-height: 0; max-height: none; flex: 1 1 auto; font-size: 11px; }
+    body.playing .log-entry { padding: 4px 0; }
+    body.playing .secondary { min-height: 34px; font-size: 12px; }
+    body.playing .board-center { gap: 4px; padding: 8px; }
+    body.playing .board-center .dice-face { font-size: clamp(28px, 4vw, 46px); }
+    body.playing .board-center h2 { font-size: clamp(16px, 2vw, 26px); }
+    body.playing .board-center p { margin: 2px 0; font-size: clamp(10px, 1vw, 13px); }
+    body.playing .round-pill { margin-top: 2px; padding: 4px 9px; font-size: 10px; }
+    body.playing .city-status { margin-top: 4px; }
+    body.playing .center-event { display: none; width: 100%; max-height: 100%; flex-direction: column; align-items: center; gap: 6px; overflow-y: auto; }
+    body.playing .board-center.event-active > :not(.center-event) { display: none; }
+    body.playing .board-center.event-active .center-event { display: flex; }
+    body.playing .center-event-title { margin: 0; color: var(--gold); font: 700 clamp(13px, 1.5vw, 18px)/1.25 Arial, sans-serif; }
+    body.playing .center-event-text { margin: 0; color: var(--ink); font: clamp(11px, 1vw, 14px)/1.35 Arial, sans-serif; }
+    body.playing .choice-box { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0; padding: 0; border: 0; background: transparent; }
+    body.playing .choice-box p { grid-column: 1 / -1; margin: 0; font: 700 10px Arial, sans-serif; }
+    body.playing .choice-box .action { min-height: 33px; margin: 0; padding: 6px; font-size: 10px; text-align: center; }
+    body.playing .choice-compact-label { display: none; }
+    body.playing .choice-box .action:nth-child(n+6) { grid-column: 1 / -1; }
+    body.playing .side-panel.wide { grid-column: auto; }
+    body.playing .rules-menu { z-index: 30; }
+
+    @media (max-width: 900px) {
+      body.playing .game-layout { grid-template-columns: minmax(0, 1.25fr) minmax(290px, .9fr); }
+      body.playing .board { width: min(100%, calc(100dvh - 76px)); }
+      body.playing .sidebar { gap: 6px; }
+      body.playing .player-card { padding: 5px; }
+      body.playing .player-quest { display: none; }
+      body.playing .action small { display: none; }
+      body.playing .action { min-height: 36px; text-align: center; }
+    }
+
+    @media (max-width: 680px) {
+      body.playing { height: 100dvh; min-height: 0; overflow: hidden; }
+      body.playing .page { height: 100dvh; min-height: 0; overflow: hidden; padding: 4px 8px 7px; }
+      body.playing .masthead { min-height: 38px; margin-bottom: 4px; }
+      body.playing h1 { font-size: 23px; }
+      body.playing .rules-menu summary { padding: 6px 8px; font-size: 11px; }
+      body.playing .game-layout {
+        height: 100%;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 5px;
+      }
+      body.playing .board-wrap { height: 100%; min-height: 0; max-height: none; padding: 4px; }
+      body.playing .board { width: min(100%, 64dvh, calc(100dvh - 406px)); height: auto; max-width: 100%; max-height: 100%; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+      body.playing .sidebar {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+        grid-template-rows: auto auto;
+        gap: 5px;
+        overflow: visible;
+      }
+      body.playing .sidebar > .side-panel:first-child { grid-column: 1; grid-row: 1; }
+      body.playing .sidebar > .side-panel:nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+      body.playing .sidebar > .log-panel { display: none; }
+      body.playing .sidebar > #new-game { grid-column: 1; grid-row: 2; }
+      body.playing .side-panel { padding: 7px; }
+      body.playing .section-title { margin-bottom: 4px; font-size: 10px; }
+      body.playing .player-list { grid-template-columns: 1fr; gap: 3px; }
+      body.playing .player-card { padding: 4px; }
+      body.playing .player-field, body.playing .player-role, body.playing .player-quest { display: none; }
+      body.playing .player-heading { font-size: 10px; }
+      body.playing .stat-line { margin-top: 3px; font-size: 9px; }
+      body.playing .resources { display: none; }
+      body.playing .action-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+      body.playing .action { min-height: 34px; padding: 5px; font-size: 10px; }
+      body.playing .action strong { font-size: 9px; }
+      body.playing .action small { display: none; }
+      body.playing .current-turn { margin-bottom: 4px; font-size: 9px; }
+      body.playing .secondary { min-height: 30px; padding: 5px; font-size: 10px; }
+      body.playing .board-center { gap: 3px; }
+      body.playing .board-center p { font-size: 9px; }
+      body.playing .discovery-list { gap: 3px; margin-top: 3px; }
+      body.playing .discovery { padding: 2px 4px; font-size: 8px; }
+      body.playing .center-event-title { font-size: 12px; }
+      body.playing .center-event-text { font-size: 10px; }
+      body.playing .center-event { gap: 3px; }
+      body.playing .center-event-title { font-size: 11px; line-height: 1.1; }
+      body.playing .center-event-text { font-size: 9px; line-height: 1.1; }
+      body.playing .choice-box { gap: 2px; }
+      body.playing .choice-box .action { min-height: 20px; padding: 2px; font-size: 8px; line-height: 1; }
+      body.playing .choice-box p { font-size: 8px; }
+      body.playing .choice-full-label { display: none; }
+      body.playing .choice-compact-label { display: inline; }
+      body.playing .team-storage { margin-top: 4px; padding-top: 4px; }
+      body.playing .team-storage .resources { display: flex; gap: 3px; margin-top: 3px; }
+      body.playing .team-storage .resource { padding: 2px 4px; font-size: 8px; }
+    }
+
+    @media (max-width: 900px) and (min-width: 681px) {
+      .game-layout { grid-template-columns: 1fr; }
+      .board { grid-template-rows: repeat(5, minmax(72px, 1fr)); }
+      .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar .wide { grid-column: 1 / -1; }
+    }
+    @media (max-width: 900px) and (min-width: 681px) and (max-height: 750px) {
+      body.playing .player-field,
+      body.playing .player-role,
+      body.playing .player-quest { display: none; }
+      body.playing .resources {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 3px;
+        margin-top: 4px;
+      }
+      body.playing .resource {
+        justify-content: center;
+        min-width: 0;
+        padding: 2px 3px;
+        font-size: 8px;
+        white-space: nowrap;
+      }
+      body.playing .sidebar > .log-panel { display: none; }
+      body.playing .sidebar { grid-template-rows: auto auto 1fr auto; }
+    }
+    @media (max-width: 560px) {
+      .page { padding-top: 17px; }
+      .board-wrap { padding: 7px; }
+      .board { gap: 3px; grid-template-rows: repeat(5, minmax(55px, 1fr)); }
+      .tile { padding: 5px 2px; border-radius: 6px; }
+      .tile-name { font-size: 9px; }
+      .tile-note { font-size: 8px; }
+      .tile-number { top: 3px; left: 4px; font-size: 8px; }
+      .token { width: 13px; height: 13px; font-size: 7px; }
+      .tokens { min-height: 15px; }
+      .board-center { padding: 5px; }
+      .board-center .center-mark { margin: 0; font-size: 23px; }
+      .dice-face { font-size: 28px; }
+      .board-center h2 { font-size: 16px; }
+      .board-center p { margin: 3px 0; font-size: 9px; }
+      .round-pill { margin-top: 3px; padding: 3px 7px; font-size: 9px; }
+      .sidebar { grid-template-columns: 1fr; }
+      .sidebar .wide { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <p class="eyebrow">Ein mittelalterliches Überlebens-Brettspiel</p>
+      <h1>PESTZEIT</h1>
+      <p class="subtitle">Die Stadt hustet. Wie lange hältst du durch?</p>
+      <details class="rules-menu">
+        <summary>Spielregeln</summary>
+        <div class="rules-popover">
+          <h2>So überlebst du</h2>
+          <p class="rules">
+            <strong>Reisen:</strong> Würfle – gerade Zahlen bringen dich 2 Felder weiter,
+            ungerade 1. Über Start erhältst du 5 Leben.
+            <strong>Vorräte:</strong> Jede Person verbraucht pro Zug Nahrung; ohne Nahrung
+            verlierst du 8 Leben. Inventarplätze sind begrenzt.
+            <strong>Erkunden & Aufträge:</strong> Entdecke Orte und erfülle deinen persönlichen
+            Auftrag für Vorräte. Stelle aus Stoff und Kräutern Schutzmasken her.
+            <strong>Pestwellen:</strong> Alle drei Tage steigt die Gefahr; ab 70% schadet
+            starkes Fieber. Auf dem Feld Tod entscheiden drei Würfe: Eine 6 bedeutet den Tod –
+            ausser die Wache rettet dich einmal. Im Koop gewinnt ihr, wenn mindestens eine
+            Person Tag 10 überlebt.
+          </p>
+        </div>
+      </details>
+    </header>
+
+    <section id="setup" class="setup panel">
+      <h2>Wer wagt sich in die Stadt?</h2>
+      <p class="setup-copy">
+        Wähle eine besondere Rolle. Erkunde gefährliche Viertel, erfülle Aufträge
+        und entscheide, ob ihr zusammenarbeitet oder um das Überleben kämpft.
+      </p>
+      <div class="form-row">
+        <label for="player-count">Anzahl der Personen</label>
+        <select id="player-count">
+          <option value="1">1 Person</option>
+          <option value="2">2 Personen</option>
+          <option value="3">3 Personen</option>
+          <option value="4">4 Personen</option>
+        </select>
+      </div>
+      <div id="mode-row" class="form-row" hidden>
+        <label for="game-mode">Mehrspieler-Modus</label>
+        <select id="game-mode">
+          <option value="competitive">Wettkampf – die letzte Person gewinnt</option>
+          <option value="coop">Koop – gemeinsam überleben; eine Person reicht für den Sieg</option>
+        </select>
+      </div>
+      <div id="name-list" class="name-list"></div>
+      <button id="start-button" class="primary">Spiel beginnen</button>
+    </section>
+
+    <section id="game" class="game">
+      <div class="game-layout">
+        <div class="board-wrap panel">
+          <div id="board" class="board" aria-label="Spielbrett"></div>
+        </div>
+        <aside class="sidebar">
+          <section class="side-panel panel">
+            <h2 class="section-title">Überlebende <span id="living-count"></span></h2>
+            <div id="players" class="player-list"></div>
+            <div id="team-storage-panel" class="team-storage" hidden>
+              <span class="storage-note">Gemeinsames Lager</span>
+            <div id="team-storage" class="resources"></div>
+            </div>
+          </section>
+          <section class="side-panel panel">
+            <h2 class="section-title">Dein Zug</h2>
+            <p id="turn-description" class="current-turn"></p>
+            <div id="actions" class="action-list">
+              <button class="action" data-action="travel">
+                <strong>Aufbrechen und würfeln</strong>
+                <small>Gerade: 2 Felder, ungerade: 1 Feld. Felder lösen Ereignisse aus.</small>
+              </button>
+              <button class="action" data-action="scavenge">
+                <strong>Vorräte suchen</strong>
+                <small>Finde Nahrung und Kräuter – aber pass auf, wen du triffst.</small>
+              </button>
+              <button class="action" data-action="rest">
+                <strong>Zu Hause ausruhen</strong>
+                <small>Heile dich und senke deine Ansteckungsgefahr.</small>
+              </button>
+              <button class="action" data-action="medicine">
+                <strong>Kräuter anwenden</strong>
+                <small>Verbrauche ein Kraut, um Leben und Gesundheit zurückzugewinnen.</small>
+              </button>
+              <button class="action" data-action="explore">
+                <strong>Stadt erkunden</strong>
+                <small>Wähle einen Ort, finde Belohnungen und erfülle Aufträge.</small>
+              </button>
+              <button class="action" data-action="craft">
+                <strong>Schutzmaske herstellen</strong>
+                <small>Verbrauche 1 Stoff und 1 Kraut, um eine Ansteckung abzuwehren.</small>
+              </button>
+            </div>
+            <div id="game-over" class="game-over"></div>
+          </section>
+          <section class="side-panel panel log-panel wide">
+            <h2 class="section-title">Chronik der Stadt</h2>
+            <div id="log" class="log" aria-live="polite"></div>
+          </section>
+          <button id="new-game" class="secondary">Neues Spiel</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    const spaces = [
+      { name: "Start", type: "safe", icon: "🏠", note: "Start +5 Leben" },
+      { name: "Marktplatz", type: "event", icon: "🧺", note: "Ereignis" },
+      { name: "Brunnen", type: "heal", amount: 10, icon: "⛲", note: "+10 Leben" },
+      { name: "Arzt", type: "heal", amount: 20, icon: "⚕", note: "+20 Leben" },
+      { name: "Enge Gasse", type: "event", icon: "🏚", note: "Ereignis" },
+      { name: "Kirche", type: "heal", amount: 10, icon: "⛪", note: "+10 Leben" },
+      { name: "Wohnviertel", type: "event", icon: "🏘", note: "Ereignis" },
+      { name: "Zuhause", type: "safe", icon: "🕯", note: "Sicherer Ort" },
+      { name: "Markt", type: "event", icon: "🍞", note: "Ereignis" },
+      { name: "Brunnen", type: "heal", amount: 10, icon: "⛲", note: "+10 Leben" },
+      { name: "Friedhof", type: "harm", amount: -15, icon: "⚰", note: "−15 Leben" },
+      { name: "Straße", type: "event", icon: "🌫", note: "Ereignis" },
+      { name: "Kirche", type: "heal", amount: 5, icon: "⛪", note: "+5 Leben" },
+      { name: "Wohnviertel", type: "event", icon: "🏘", note: "Ereignis" },
+      { name: "Arzt", type: "heal", amount: 20, icon: "⚕", note: "+20 Leben" },
+      { name: "Tod", type: "death", icon: "☠", note: "Dreimal würfeln" }
+    ];
+
+    const positions = [
+      [5, 1], [5, 2], [5, 3], [5, 4], [5, 5],
+      [4, 5], [3, 5], [2, 5], [1, 5], [1, 4],
+      [1, 3], [1, 2], [1, 1], [2, 1], [3, 1], [4, 1]
+    ];
+
+    const colors = ["#c75750", "#62a7c0", "#d9b84e", "#81ae72"];
+    const inventoryCapacity = 8;
+    const roles = [
+      { id: "healer", name: "Heilerin / Arzt", icon: "⚕", description: "Heilkraut heilt 35 statt 22 Leben." },
+      { id: "scout", name: "Späherin / Späher", icon: "🧭", description: "Findet beim Suchen extra Nahrung und Stoff." },
+      { id: "guard", name: "Wache", icon: "🛡", description: "Überlebt einmal eine gewürfelte 6 auf dem Feld Tod." },
+      { id: "trader", name: "Händlerin / Händler", icon: "🪙", description: "Startet mit 2 zusätzlichen Rationen." }
+    ];
+    const locations = [
+      { id: "hospital", name: "Arzthaus", icon: "⚕", reward: "Heilung und ein Kraut", compactReward: "+18♥ +1🌿", health: 18, herbs: 1 },
+      { id: "market", name: "Alter Markt", icon: "🧺", reward: "Nahrung und Stoff", compactReward: "+2🥖 +1🧵", food: 2, cloth: 1 },
+      { id: "monastery", name: "Klostergarten", icon: "🌿", reward: "Kräuter, Ansteckung −15", compactReward: "+1🌿 −15 Anst.", herbs: 1, infection: -15 },
+      { id: "granary", name: "Speicher", icon: "🌾", reward: "3 Nahrung, Ansteckung +8", compactReward: "+3🥖 +8 Anst.", food: 3, infection: 8 },
+      { id: "watchtower", name: "Wachtturm", icon: "🛡", reward: "Stoff und bessere Übersicht", compactReward: "+2🧵 −5 Anst.", cloth: 2, infection: -5 }
+    ];
+    const questTemplates = [
+      { id: "scavenge", text: "Suche zweimal Vorräte", target: "scavenge", goal: 2, reward: { food: 2 } },
+      { id: "explore", text: "Entdecke zwei neue Orte", target: "explore", goal: 2, reward: { herbs: 1, food: 1 } },
+      { id: "heal", text: "Nutze zweimal eine Heilaktion", target: "heal", goal: 2, reward: { herbs: 2 } }
+    ];
+    const eventCards = [
+      {
+        text: "Ein Freund lädt dich zu sich ein. Er hustet verdächtig.",
+        choices: [
+          { label: "Trotzdem eintreten", health: -20, infection: 25, result: "Du bekommst Fieber." },
+          { label: "Abstand halten", health: -4, result: "Du gehst weiter. Sicher ist sicher." }
+        ]
+      },
+      {
+        text: "Du findest sauberes Wasser und heilkräftige Kräuter.",
+        choices: [
+          { label: "Wasser trinken (+10 Leben)", health: 10, result: "Das tut gut." },
+          { label: "Kräuter einstecken (+1 Kraut)", herbs: 1, result: "Vielleicht brauchst du sie später." }
+        ]
+      },
+      {
+        text: "Deine Mutter drängt dich, zum Arzt zu gehen.",
+        choices: [
+          { label: "Zum Arzt gehen (+20 Leben)", moveTo: 3, health: 20, result: "Der Arzt versorgt dich." },
+          { label: "Lieber Vorräte holen (+1 Nahrung)", food: 1, result: "Du bleibst auf dem Markt." }
+        ]
+      },
+      {
+        text: "Die Kirchenglocken läuten. Viele Menschen suchen dort Schutz.",
+        choices: [
+          { label: "In der Kirche beten (Ansteckung −20)", infection: -20, moveTo: 5, result: "Die Ruhe tut dir gut." },
+          { label: "Menschenmenge meiden", health: 4, result: "Du atmest draussen tief durch." }
+        ]
+      },
+      {
+        text: "Es wird spät. Der Heimweg führt durch dunkle Gassen.",
+        choices: [
+          { label: "Schnell nach Hause", moveTo: 7, result: "Du bist froh, die Tür hinter dir zu schliessen." },
+          { label: "Bei einer Nachbarin warten (+1 Nahrung)", food: 1, result: "Sie teilt ihr Brot mit dir." }
+        ]
+      },
+      {
+        text: "Ein Pestkranker kommt dir in der engen Gasse sehr nahe.",
+        choices: [
+          { label: "Vorbeidrängen", health: -10, infection: 25, result: "Du kommst davon, aber fühlst dich fiebrig." },
+          { label: "Umweg nehmen (−1 Nahrung)", food: -1, result: "Der Umweg kostet Zeit und Proviant." }
+        ]
+      },
+      {
+        text: "Eine Kräuterfrau bietet dir ihre Hilfe an.",
+        choices: [
+          { label: "Wunde versorgen (+15 Leben)", health: 15, result: "Die Kräuterfrau verbindet deine Wunden." },
+          { label: "Fieber senken (Ansteckung −25)", infection: -25, result: "Ein bitterer Trank kühlt dein Fieber." }
+        ]
+      },
+      {
+        text: "Die Stadt verhängt Quarantäne. Die Tore werden geschlossen.",
+        choices: [
+          { label: "Zu Hause bleiben (nächster Zug fällt aus)", skip: true, infection: -10, result: "Du bleibst in Sicherheit." },
+          { label: "Durch ein Seitenfenster schlüpfen", infection: 20, result: "Du kommst hinaus, aber die Wachen sehen dich." }
+        ]
+      },
+      {
+        text: "Deine Vorräte sind verdorben. Der Geruch ist kaum auszuhalten.",
+        choices: [
+          { label: "Verdorbene Nahrung wegwerfen (−1 Nahrung)", food: -1, result: "Du wirfst die Vorräte weg." },
+          { label: "Mit Kräutern reinigen (−1 Kraut)", herbs: -1, food: 1, result: "Die Kräuter retten einen Teil des Essens." }
+        ]
+      },
+      {
+        text: "Ein Nachbar teilt seine warme Suppe mit dir.",
+        choices: [
+          { label: "Suppe essen (+8 Leben)", health: 8, result: "Die Suppe wärmt dich." },
+          { label: "Eine Ration für später einpacken (+1 Nahrung)", food: 1, result: "Du hebst die Ration für später auf." }
+        ]
+      },
+      {
+        text: "Du hilfst beim Wassertragen. Die Leute danken dir.",
+        choices: [
+          { label: "Noch eine Runde helfen (+1 Nahrung)", food: 1, health: 5, result: "Du bekommst Brot und fühlst dich gebraucht." },
+          { label: "Früher nach Hause gehen (Ansteckung −10)", infection: -10, result: "Du vermeidest den grössten Trubel." }
+        ]
+      },
+      {
+        text: "Flöhe im Strohsack! Du bist völlig zerstochen.",
+        choices: [
+          { label: "Sack ausräuchern (−1 Kraut)", herbs: -1, health: -3, result: "Die Kräuter vertreiben die Flöhe." },
+          { label: "Sack wegwerfen (−1 Nahrung)", food: -1, health: -10, result: "Du verlierst einen Teil deiner Vorräte." }
+        ]
+      },
+      {
+        text: "Ein fahrender Händler verkauft eine kleine Phiole.",
+        choices: [
+          { label: "Phiole kaufen (−1 Nahrung, +1 Kraut)", food: -1, herbs: 1, result: "Der Händler überlässt dir ein Heilkraut." },
+          { label: "Weitergehen und Kräuter sammeln", herbs: 1, result: "Am Wegesrand findest du ein brauchbares Kraut." }
+        ]
+      },
+      {
+        text: "Ein Sturm reisst das Dach eines Lagerhauses auf.",
+        choices: [
+          { label: "Schnell Vorräte bergen (+2 Nahrung)", food: 2, infection: 10, result: "Du findest Proviant, wirst aber vom Regen durchnässt." },
+          { label: "Im Trockenen bleiben (+5 Leben)", health: 5, result: "Du wartest den Sturm sicher ab." }
+        ]
+      },
+      {
+        text: "Die Stadtwache kontrolliert, ob jemand krank ist.",
+        choices: [
+          { label: "Ehrlich antworten (Ansteckung −15)", infection: -15, result: "Du wirst untersucht und darfst weiter." },
+          { label: "Davonlaufen (Ansteckung +15, +1 Nahrung)", infection: 15, food: 1, result: "Du entkommst mit einem Sack Brot." }
+        ]
+      },
+      {
+        text: "Ratten haben sich durch einen Getreidesack gefressen.",
+        choices: [
+          { label: "Verdorbenes Getreide verbrennen (−1 Nahrung, Pestgefahr −5)", food: -1, threat: -5, result: "Das Lager ist wieder etwas sicherer." },
+          { label: "Den Sack retten (+1 Nahrung, Ansteckung +12)", food: 1, infection: 12, result: "Du rettest etwas Getreide, aber wirbelst Staub auf." }
+        ]
+      },
+      {
+        text: "Die Stadt bittet Freiwillige, ein Quarantänehaus zu versorgen.",
+        choices: [
+          { label: "Helfen (Pestgefahr −12, Ansteckung +10)", threat: -12, infection: 10, result: "Die Bewohner erhalten Wasser und saubere Tücher." },
+          { label: "Abstand halten (+1 Kräuter)", herbs: 1, result: "Du lässt ein Bündel Kräuter vor der Tür zurück." }
+        ]
+      },
+      {
+        text: "Ein Handwerker zeigt dir, wie man aus Stoff und Kräutern eine Maske fertigt.",
+        choices: [
+          { label: "Rezept lernen (−1 Stoff, −1 Kraut, +1 Maske)", cloth: -1, herbs: -1, masks: 1, result: "Du kannst nun eine Ansteckung abwehren." },
+          { label: "Material behalten (+1 Stoff)", cloth: 1, result: "Du hebst den Stoff für später auf." }
+        ]
+      },
+      {
+        text: "Eine Pestglocke läutet: In einem Viertel sind viele Menschen erkrankt.",
+        choices: [
+          { label: "Viertel meiden (Ansteckung −5)", infection: -5, result: "Du schlägst einen grossen Bogen." },
+          { label: "Bei der Versorgung helfen (Pestgefahr −8, Ansteckung +18)", threat: -8, infection: 18, result: "Du hilfst, setzt dich aber der Gefahr aus." }
+        ]
+      }
+    ];
+
+    let players = [];
+    let currentPlayerIndex = 0;
+    let day = 1;
+    let deck = [];
+    let pendingPlayer = null;
+    let gameOver = false;
+    let gameMode = "solo";
+    let teamResources = null;
+    let cityThreat = 10;
+
+    const setup = document.getElementById("setup");
+    const game = document.getElementById("game");
+    const nameList = document.getElementById("name-list");
+    const countSelect = document.getElementById("player-count");
+    const modeRow = document.getElementById("mode-row");
+    const modeSelect = document.getElementById("game-mode");
+    const boardElement = document.getElementById("board");
+    const playersElement = document.getElementById("players");
+    const logElement = document.getElementById("log");
+    const actionsElement = document.getElementById("actions");
+    let choiceBox;
+    const gameOverElement = document.getElementById("game-over");
+
+    function renderNameInputs() {
+      nameList.replaceChildren();
+      const count = Number(countSelect.value);
+      modeRow.hidden = count === 1;
+      for (let i = 0; i < count; i++) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "player-name";
+        const label = document.createElement("label");
+        label.htmlFor = `player-name-${i}`;
+        label.textContent = `Name von Person ${i + 1}`;
+        const input = document.createElement("input");
+        input.id = `player-name-${i}`;
+        input.type = "text";
+        input.maxLength = 18;
+        input.value = `Person ${i + 1}`;
+        input.autocomplete = "off";
+        const roleLabel = document.createElement("label");
+        roleLabel.htmlFor = `player-role-${i}`;
+        roleLabel.textContent = "Rolle";
+        const roleSelect = document.createElement("select");
+        roleSelect.id = `player-role-${i}`;
+        roleSelect.dataset.roleSelect = "true";
+        roles.forEach(role => {
+          const option = document.createElement("option");
+          option.value = role.id;
+          option.textContent = `${role.icon} ${role.name}`;
+          roleSelect.append(option);
+        });
+        roleSelect.value = roles[i % roles.length].id;
+        const description = document.createElement("p");
+        description.className = "role-description";
+        description.textContent = roleInfo(roleSelect.value).description;
+        roleSelect.addEventListener("change", () => {
+          description.textContent = roles.find(role => role.id === roleSelect.value).description;
+        });
+        const row = document.createElement("div");
+        row.className = "player-name-row";
+        const nameField = document.createElement("div");
+        nameField.append(label, input);
+        const roleField = document.createElement("div");
+        roleField.append(roleLabel, roleSelect);
+        row.append(nameField, roleField);
+        wrapper.append(row, description);
+        nameList.append(wrapper);
+      }
+    }
+
+    function startGame() {
+      const nameFields = Array.from(nameList.querySelectorAll('input[type="text"]'));
+      const roleFields = Array.from(nameList.querySelectorAll("[data-role-select]"));
+      gameMode = nameFields.length === 1 ? "solo" : modeSelect.value;
+      players = nameFields.map((input, index) => ({
+        name: input.value.trim() || `Person ${index + 1}`,
+        role: roleFields[index].value,
+        position: 0,
+        health: 100,
+        infection: 0,
+        inventory: gameMode === "coop"
+          ? { food: 0, herbs: 0, cloth: 0, masks: 0 }
+          : { food: 2, herbs: 1, cloth: 0, masks: 0 },
+        alive: true,
+        skipNextTurn: false,
+        savedByGuard: false,
+        discoveries: new Set(),
+        quest: createQuest()
+      }));
+      teamResources = gameMode === "coop"
+        ? { food: players.length * 2, herbs: players.length, cloth: 1, masks: 0 }
+        : null;
+      players.forEach(player => {
+        if (player.role === "trader") {
+          if (gameMode === "coop") teamResources.food += 2;
+          else player.inventory.food += 2;
+        }
+      });
+      currentPlayerIndex = 0;
+      day = 1;
+      deck = [];
+      pendingPlayer = null;
+      gameOver = false;
+      cityThreat = 10;
+      logElement.replaceChildren();
+      buildBoard();
+      choiceBox.replaceChildren();
+      gameOverElement.style.display = "none";
+      setup.style.display = "none";
+      game.style.display = "block";
+      document.body.classList.add("playing");
+      addLog(gameMode === "coop"
+        ? "Ihr teilt ein gemeinsames Lager. Überlebt zehn Tage – eine Person genügt für den Teamsieg."
+        : "Die Stadttore schliessen sich. Jede Person startet mit Vorräten und einem Auftrag.");
+      render();
+    }
+
+    function createQuest() {
+      const template = questTemplates[Math.floor(Math.random() * questTemplates.length)];
+      return { ...template, progress: 0, complete: false };
+    }
+
+    function roleInfo(roleId) {
+      return roles.find(role => role.id === roleId);
+    }
+
+    function getResources(player) {
+      return gameMode === "coop" ? teamResources : player.inventory;
+    }
+
+    function inventoryCount(inventory) {
+      return inventory.food + inventory.herbs + inventory.cloth + inventory.masks;
+    }
+
+    function inventoryLimit() {
+      return gameMode === "coop" ? inventoryCapacity * players.length : inventoryCapacity;
+    }
+
+    function canPayResource(player, key, amount) {
+      return amount >= 0 || getResources(player)[key] >= -amount;
+    }
+
+    function adjustResource(player, key, amount, suppressOverflowMessage) {
+      const inventory = getResources(player);
+      if (amount < 0) {
+        if (inventory[key] < -amount) return false;
+        inventory[key] += amount;
+        return true;
+      }
+
+      const spaceLeft = inventoryLimit() - inventoryCount(inventory);
+      const gained = Math.min(amount, Math.max(0, spaceLeft));
+      inventory[key] += gained;
+      if (gained < amount && !suppressOverflowMessage) {
+        addLog("Dein Inventar ist voll. Ein Teil der Vorräte bleibt zurück.");
+      }
+      return gained;
+    }
+
+    function progressQuest(player, target) {
+      const quest = player.quest;
+      if (quest.complete || quest.target !== target) return;
+      quest.progress++;
+      if (quest.progress < quest.goal) return;
+
+      quest.complete = true;
+      Object.keys(quest.reward).forEach(key => adjustResource(player, key, quest.reward[key]));
+      addLog(`${player.name} erfüllt den Auftrag und erhält eine Belohnung.`);
+    }
+
+    function buildBoard() {
+      boardElement.replaceChildren();
+      spaces.forEach((space, index) => {
+        const tile = document.createElement("div");
+        tile.className = `tile ${space.type}`;
+        tile.style.gridRow = positions[index][0];
+        tile.style.gridColumn = positions[index][1];
+        const number = document.createElement("span");
+        number.className = "tile-number";
+        number.textContent = String(index + 1).padStart(2, "0");
+        const icon = document.createElement("span");
+        icon.className = "tile-icon";
+        icon.textContent = space.icon;
+        const title = document.createElement("span");
+        title.className = "tile-name";
+        title.textContent = space.name;
+        const note = document.createElement("span");
+        note.className = "tile-note";
+        note.textContent = space.note;
+        const tokens = document.createElement("span");
+        tokens.className = "tokens";
+        tokens.id = `tokens-${index}`;
+        tile.append(number, icon, title, note, tokens);
+        boardElement.append(tile);
+      });
+
+      const center = document.createElement("div");
+      center.className = "board-center";
+      center.style.gridRow = "2 / span 3";
+      center.style.gridColumn = "2 / span 3";
+      center.innerHTML = '<span id="dice-face" class="dice-face" aria-label="Würfel">⚄</span><h2>Die Pest geht um</h2><p>Erkunde die Gassen, sammle Vorräte und entscheide, wem du vertraust.</p><span id="round-pill" class="round-pill"></span><div class="city-status"><div class="city-status-line"><span id="city-mood">Unruhig</span><span id="center-threat-value">10%</span></div><div class="city-meter"><div id="center-threat-meter" class="city-meter-fill"></div></div></div><div id="discoveries" class="discovery-list" aria-label="Erkundete Orte"></div><section class="center-event" aria-live="polite"><h3 id="center-event-title" class="center-event-title"></h3><p id="center-event-text" class="center-event-text"></p></section>';
+      choiceBox = document.createElement("div");
+      choiceBox.id = "choice-box";
+      choiceBox.className = "choice-box";
+      center.querySelector(".center-event").append(choiceBox);
+      boardElement.append(center);
+    }
+
+    function render() {
+      renderPlayers();
+      renderTokens();
+      game.classList.toggle("high-threat", cityThreat >= 40);
+      game.classList.toggle("critical-threat", cityThreat >= 70);
+      const cappedDay = gameMode === "competitive" ? day : Math.min(day, 10);
+      document.getElementById("round-pill").textContent =
+        `TAG ${cappedDay}${gameMode === "competitive" ? "" : " / 10"}`;
+      document.getElementById("center-threat-value").textContent = `${cityThreat}%`;
+      document.getElementById("center-threat-meter").style.width = `${cityThreat}%`;
+      document.getElementById("city-mood").textContent = cityThreat >= 70
+        ? "Pestwelle!"
+        : cityThreat >= 40 ? "Ausbruch droht" : "Unruhig";
+      boardElement.querySelector(".board-center").classList.toggle("event-active", pendingPlayer !== null);
+      renderDiscoveries();
+      renderTeamStorage();
+      const active = players[currentPlayerIndex];
+      document.getElementById("turn-description").textContent = gameOver
+        ? "Die Partie ist vorbei."
+        : `${active.name} (${roleInfo(active.role).name}) ist am Zug. Wähle deine Aktion für Tag ${day}.`;
+
+      const waitingForChoice = pendingPlayer !== null;
+      actionsElement.querySelectorAll("button").forEach(button => {
+        button.disabled = gameOver || waitingForChoice || !active.alive;
+      });
+      const medicineButton = actionsElement.querySelector('[data-action="medicine"]');
+      const activeResources = getResources(active);
+      medicineButton.disabled = medicineButton.disabled || activeResources.herbs < 1;
+      const craftButton = actionsElement.querySelector('[data-action="craft"]');
+      craftButton.disabled = craftButton.disabled
+        || activeResources.herbs < 1
+        || activeResources.cloth < 1;
+      if (gameOver) {
+        actionsElement.style.display = "none";
+        gameOverElement.style.display = "block";
+      } else {
+        actionsElement.style.display = "grid";
+        gameOverElement.style.display = "none";
+      }
+    }
+
+    function renderPlayers() {
+      playersElement.replaceChildren();
+      playersElement.classList.toggle("single-player", players.length === 1);
+      const living = players.filter(player => player.alive).length;
+      document.getElementById("living-count").textContent = `${living}/${players.length}`;
+      players.forEach((player, index) => {
+        const card = document.createElement("div");
+        card.className = `player-card${index === currentPlayerIndex && !gameOver ? " active" : ""}${player.alive ? "" : " dead"}`;
+        const heading = document.createElement("div");
+        heading.className = "player-heading";
+        const name = document.createElement("span");
+        name.style.color = colors[index];
+        name.textContent = player.name;
+        const healthText = document.createElement("span");
+        healthText.textContent = player.alive ? `${player.health} ♥` : "Ausgeschieden";
+        heading.append(name, healthText);
+        card.append(heading);
+
+        const field = document.createElement("div");
+        field.className = "player-field";
+        field.textContent = player.alive ? `Feld ${player.position + 1}: ${spaces[player.position].name}` : "Hat die Stadt nicht überlebt";
+        card.append(field);
+        const role = document.createElement("div");
+        role.className = "player-role";
+        role.textContent = `${roleInfo(player.role).icon} ${roleInfo(player.role).name}`
+          + (player.role === "guard" ? (player.savedByGuard ? " · Schutz verbraucht" : " · Rettung bereit") : "");
+        card.append(role);
+
+        if (player.alive) {
+          card.append(makeMeter("Leben", player.health, "health-fill"));
+          card.append(makeMeter("Ansteckung", player.infection, "infection-fill"));
+          if (gameMode !== "coop") {
+            const resources = getResources(player);
+            const badges = document.createElement("div");
+            badges.className = "resources";
+            badges.append(
+              makeResource(`🥖 Nahrung: ${resources.food}`),
+              makeResource(`🌿 Kräuter: ${resources.herbs}`),
+              makeResource(`🧵 Stoff: ${resources.cloth}`),
+              makeResource(`😷 Masken: ${resources.masks}`)
+            );
+            card.append(badges);
+          }
+          const quest = document.createElement("div");
+          quest.className = "player-quest";
+          quest.textContent = player.quest.complete
+            ? `Auftrag erledigt: ${player.quest.text} ✓`
+            : `Auftrag: ${player.quest.text} (${player.quest.progress}/${player.quest.goal})`;
+          card.append(quest);
+        }
+        playersElement.append(card);
+      });
+    }
+
+    function makeMeter(label, value, className) {
+      const wrapper = document.createElement("div");
+      const line = document.createElement("div");
+      line.className = "stat-line";
+      const labelElement = document.createElement("span");
+      labelElement.textContent = label;
+      const valueElement = document.createElement("span");
+      valueElement.textContent = `${value}/100`;
+      line.append(labelElement, valueElement);
+      const meter = document.createElement("div");
+      meter.className = "meter";
+      const fill = document.createElement("div");
+      fill.className = `meter-fill ${className}`;
+      fill.style.width = `${value}%`;
+      meter.append(fill);
+      wrapper.append(line, meter);
+      return wrapper;
+    }
+
+    function makeResource(text) {
+      const badge = document.createElement("span");
+      badge.className = "resource";
+      badge.textContent = text;
+      return badge;
+    }
+
+    function renderTeamStorage() {
+      const panel = document.getElementById("team-storage-panel");
+      panel.hidden = gameMode !== "coop";
+      if (gameMode !== "coop") return;
+      const container = document.getElementById("team-storage");
+      container.replaceChildren(
+        makeResource(`🥖 Nahrung: ${teamResources.food}`),
+        makeResource(`🌿 Kräuter: ${teamResources.herbs}`),
+        makeResource(`🧵 Stoff: ${teamResources.cloth}`),
+        makeResource(`😷 Masken: ${teamResources.masks}`)
+      );
+    }
+
+    function renderDiscoveries() {
+      const container = document.getElementById("discoveries");
+      container.replaceChildren();
+      const found = new Set();
+      players.forEach(player => player.discoveries.forEach(place => found.add(place)));
+      locations.forEach(location => {
+        const badge = document.createElement("span");
+        badge.className = `discovery${found.has(location.id) ? " found" : ""}`;
+        badge.textContent = `${location.icon} ${location.name}`;
+        container.append(badge);
+      });
+    }
+
+    function renderTokens() {
+      spaces.forEach((_, index) => {
+        const container = document.getElementById(`tokens-${index}`);
+        container.replaceChildren();
+        players.forEach((player, playerIndex) => {
+          if (player.alive && player.position === index) {
+            const token = document.createElement("span");
+            token.className = "token";
+            token.style.backgroundColor = colors[playerIndex];
+            token.title = player.name;
+            token.textContent = player.name.slice(0, 1).toUpperCase();
+            container.append(token);
+          }
+        });
+      });
+    }
+
+    function addLog(message) {
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+      entry.textContent = message;
+      logElement.append(entry);
+      while (logElement.children.length > 40) {
+        logElement.firstElementChild.remove();
+      }
+      logElement.scrollTop = logElement.scrollHeight;
+    }
+
+    function takeAction(action) {
+      if (gameOver || pendingPlayer) return;
+      const player = players[currentPlayerIndex];
+      if (!player || !player.alive) return;
+
+      if (action === "travel") {
+        const roll = Math.floor(Math.random() * 6) + 1;
+        const movement = roll % 2 === 0 ? 2 : 1;
+        const die = document.getElementById("dice-face");
+        die.textContent = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][roll - 1];
+        die.classList.remove("rolling");
+        void die.offsetWidth;
+        die.classList.add("rolling");
+        addLog(`${player.name} würfelt eine ${roll} und zieht ${movement} ${movement === 1 ? "Feld" : "Felder"}.`);
+        const destination = player.position + movement;
+        if (destination >= spaces.length) {
+          player.health = Math.min(100, player.health + 5);
+          addLog("Du kommst an Start vorbei und gewinnst 5 Leben.");
+        }
+        player.position = destination % spaces.length;
+        resolveSpace(player);
+        return;
+      }
+
+      if (action === "scavenge") {
+        const foundFood = adjustResource(player, "food", player.role === "scout" ? 3 : 2, true);
+        const foundHerbs = adjustResource(player, "herbs", 1, true);
+        const foundCloth = adjustResource(player, "cloth", player.role === "scout" ? 2 : 1, true);
+        addLog(`${player.name} sucht Vorräte und findet ${foundFood} Nahrung, ${foundHerbs} Kräuter und ${foundCloth} Stoff.`);
+        if (inventoryCount(getResources(player)) >= inventoryLimit()) {
+          addLog("Dein Inventar ist voll. Weitere Vorräte musst du zurücklassen.");
+        }
+        progressQuest(player, "scavenge");
+        if (Math.random() < (player.role === "scout" ? 0.12 : 0.22)) {
+          changeInfection(player, 12);
+          addLog("Ein Kranker hustet in der Nähe. Du könntest dich angesteckt haben.");
+        }
+      } else if (action === "rest") {
+        changeHealth(player, 15);
+        changeInfection(player, -8);
+        addLog(`${player.name} bleibt zu Hause und ruht sich aus.`);
+        progressQuest(player, "heal");
+      } else if (action === "medicine" && getResources(player).herbs > 0) {
+        adjustResource(player, "herbs", -1);
+        changeHealth(player, player.role === "healer" ? 35 : 22);
+        changeInfection(player, -25);
+        addLog(`${player.name} verwendet ein Heilkraut.`);
+        progressQuest(player, "heal");
+      } else if (action === "explore") {
+        exploreCity(player);
+        return;
+      } else if (action === "craft") {
+        const inventory = getResources(player);
+        if (inventory.herbs < 1 || inventory.cloth < 1) return;
+        adjustResource(player, "herbs", -1);
+        adjustResource(player, "cloth", -1);
+        adjustResource(player, "masks", 1);
+        addLog(`${player.name} stellt eine Schutzmaske her.`);
+      }
+      finishTurn(player);
+    }
+
+    function resolveSpace(player) {
+      const space = spaces[player.position];
+      addLog(`${player.name} landet auf ${space.name}.`);
+      if (space.type === "event") {
+        drawEventCard(player);
+      } else if (space.type === "death") {
+        const rolls = [rollDie(), rollDie(), rollDie()];
+        addLog(`Auf dem Feld Tod würfelst du: ${rolls.join(", ")}.`);
+        if (rolls.includes(6) && player.role === "guard" && !player.savedByGuard) {
+          player.savedByGuard = true;
+          player.health = Math.max(1, player.health);
+          addLog("Die Wache setzt ihren einmaligen Schutz ein und entkommt dem Tod!");
+        } else if (rolls.includes(6)) {
+          player.health = 0;
+          player.alive = false;
+          addLog(`${player.name} hat eine 6 gewürfelt und ist gestorben.`);
+        } else {
+          addLog("Keine 6 – du bist noch einmal davongekommen.");
+        }
+        finishTurn(player);
+      } else {
+        if (space.type === "heal") {
+          changeHealth(player, space.amount);
+          addLog(`Du findest einen sicheren Ort und erhältst bis zu ${space.amount} Leben.`);
+        } else if (space.type === "harm") {
+          changeHealth(player, space.amount);
+          changeInfection(player, 8);
+          addLog("Der Friedhof ist gefährlich. Du verlierst Kraft.");
+        } else {
+          addLog("Hier passiert nichts. Nutze den ruhigen Moment.");
+        }
+        finishTurn(player);
+      }
+    }
+
+    function rollDie() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function drawEventCard(player) {
+      if (deck.length === 0) {
+        deck = eventCards.map((_, index) => index);
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+      }
+      const card = eventCards[deck.pop()];
+      addLog(`Ereigniskarte: ${card.text}`);
+      presentChoices(player, "Wähle deine Entscheidung", card.choices, card.text);
+    }
+
+    function exploreCity(player) {
+      const unexplored = locations.filter(location => !player.discoveries.has(location.id));
+      let choices;
+      if (unexplored.length === 0) {
+        choices = [{
+          label: "Bekannte Wege abgehen (+1 Nahrung und +1 Stoff)",
+          food: 1,
+          cloth: 1,
+          result: "Du kennst dich nun gut genug aus, um brauchbare Vorräte zu finden."
+        }];
+      } else {
+        choices = unexplored.map(location => ({
+          label: `${location.icon} ${location.name} – ${location.reward}`,
+          compactLabel: `${location.icon} ${location.name}: ${location.compactReward}`,
+          placeId: location.id,
+          health: location.health || 0,
+          infection: location.infection || 0,
+          food: location.food || 0,
+          herbs: location.herbs || 0,
+          cloth: location.cloth || 0,
+          result: `Du erkundest ${location.name}.`
+        }));
+      }
+      addLog(`${player.name} macht sich auf, die Stadt zu erkunden.`);
+      presentChoices(player, "Wähle dein Ziel", choices, "Neue Orte geben einmalige Belohnungen.");
+    }
+
+    function presentChoices(player, prompt, choices, description) {
+      pendingPlayer = player;
+      document.getElementById("center-event-title").textContent = prompt;
+      document.getElementById("center-event-text").textContent = description;
+      choiceBox.replaceChildren();
+      const question = document.createElement("p");
+      question.textContent = "Deine Möglichkeiten:";
+      choiceBox.append(question);
+      choices.forEach(choice => {
+        const button = document.createElement("button");
+        button.className = "action";
+        const fullLabel = document.createElement("span");
+        fullLabel.className = "choice-full-label";
+        fullLabel.textContent = choice.label;
+        button.append(fullLabel);
+        if (choice.compactLabel) {
+          const compactLabel = document.createElement("span");
+          compactLabel.className = "choice-compact-label";
+          compactLabel.textContent = choice.compactLabel;
+          button.append(compactLabel);
+          button.setAttribute("aria-label", choice.label);
+          button.title = choice.label;
+        }
+        const cannotPay = ["food", "herbs", "cloth", "masks"]
+          .some(key => choice[key] < 0 && !canPayResource(player, key, choice[key]));
+        button.disabled = Boolean(choice.disabled || cannotPay);
+        if (button.disabled) button.title = "Dafür hast du nicht genug Vorräte.";
+        button.addEventListener("click", () => chooseEvent(player, choice));
+        choiceBox.append(button);
+      });
+      render();
+    }
+
+    function chooseEvent(player, choice) {
+      if (pendingPlayer !== player || gameOver) return;
+      if (choice.health) changeHealth(player, choice.health);
+      if (choice.infection) changeInfection(player, choice.infection);
+      ["food", "herbs", "cloth", "masks"].forEach(key => {
+        if (choice[key]) adjustResource(player, key, choice[key]);
+      });
+      if (choice.moveTo !== undefined) {
+        player.position = choice.moveTo;
+        addLog(`${player.name} geht zum Feld ${spaces[choice.moveTo].name}.`);
+      }
+      if (choice.threat) {
+        cityThreat = Math.max(0, Math.min(100, cityThreat + choice.threat));
+        addLog(`Pestgefahr in der Stadt: ${cityThreat}%.`);
+      }
+      if (choice.placeId && !player.discoveries.has(choice.placeId)) {
+        player.discoveries.add(choice.placeId);
+        addLog(`${player.name} entdeckt einen neuen Ort in der Stadt.`);
+        progressQuest(player, "explore");
+      }
+      if (choice.skip) player.skipNextTurn = true;
+      addLog(choice.result);
+      pendingPlayer = null;
+      finishTurn(player);
+    }
+
+    function changeHealth(player, amount) {
+      const before = player.health;
+      player.health = Math.max(0, Math.min(100, player.health + amount));
+      const difference = player.health - before;
+      if (difference > 0) addLog(`+${difference} Leben.`);
+      if (difference < 0) addLog(`${difference} Leben.`);
+      if (player.health === 0 && player.alive) {
+        player.alive = false;
+        addLog(`${player.name} hat keine Leben mehr und scheidet aus.`);
+      }
+    }
+
+    function changeInfection(player, amount) {
+      if (amount > 0) {
+        const inventory = getResources(player);
+        if (inventory.masks > 0) {
+          adjustResource(player, "masks", -1);
+          amount = Math.max(0, amount - 25);
+          addLog(`${player.name}s Schutzmaske fängt einen Teil der Ansteckung ab.`);
+        }
+      }
+      const before = player.infection;
+      player.infection = Math.max(0, Math.min(100, player.infection + amount));
+      const difference = player.infection - before;
+      if (difference > 0) addLog(`Ansteckungsgefahr +${difference}.`);
+      if (difference < 0) addLog(`Ansteckungsgefahr ${difference}.`);
+    }
+
+    function finishTurn(player) {
+      const inventory = getResources(player);
+      if (inventory.food > 0) {
+        adjustResource(player, "food", -1);
+        addLog(`${player.name} verbraucht eine Ration Nahrung.`);
+      } else if (player.alive) {
+        changeHealth(player, -8);
+        addLog("Du hast keine Nahrung mehr und verlierst 8 Leben.");
+      }
+      if (checkGameEnd()) {
+        render();
+        return;
+      }
+      advanceTurn();
+      render();
+    }
+
+    function advanceTurn() {
+      currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+      if (currentPlayerIndex === 0) {
+        day++;
+        if (day > 10 && gameMode !== "competitive") {
+          const survivors = players.filter(player => player.alive).map(player => player.name);
+          finishGame(gameMode === "coop"
+            ? `Teamsieg! ${survivors.join(", ")} haben Tag 10 überlebt.`
+            : "Sieg! Du hast zehn Tage überlebt.");
+          return;
+        }
+        if (day % 3 === 0) {
+          plagueWave();
+          if (gameOver) return;
+        }
+      }
+
+      const next = players[currentPlayerIndex];
+      if (!next.alive) {
+        if (!checkGameEnd()) advanceTurn();
+        return;
+      }
+      if (next.skipNextTurn) {
+        next.skipNextTurn = false;
+        addLog(`${next.name} muss wegen der Quarantäne eine Runde aussetzen.`);
+        const inventory = getResources(next);
+        if (inventory.food > 0) {
+          adjustResource(next, "food", -1);
+          addLog(`${next.name} verbraucht eine Ration Nahrung.`);
+        } else {
+          changeHealth(next, -8);
+          addLog(`${next.name} hat keine Nahrung mehr und verliert 8 Leben.`);
+        }
+        if (!checkGameEnd()) advanceTurn();
+      }
+    }
+
+    function plagueWave() {
+      cityThreat = Math.min(100, cityThreat + 20);
+      addLog(`Tag ${day}: Eine Fieberwelle geht durch die Stadt. Pestgefahr: ${cityThreat}%.`);
+      players.forEach(player => {
+        if (!player.alive) return;
+        changeInfection(player, 8 + Math.floor(cityThreat / 30) * 4);
+        if (cityThreat >= 70 && player.infection >= 60) {
+          changeHealth(player, -10);
+          addLog(`${player.name} ist schwer fiebrig und verliert 10 Leben.`);
+        }
+      });
+      checkGameEnd();
+    }
+
+    function checkGameEnd() {
+      const living = players.filter(player => player.alive);
+      if (living.length === 0) {
+        finishGame("Niemand hat die Pest überlebt.");
+        return true;
+      }
+      if (gameMode === "competitive" && players.length > 1 && living.length === 1) {
+        finishGame(`${living[0].name} ist die letzte überlebende Person!`);
+        return true;
+      }
+      return false;
+    }
+
+    function finishGame(message) {
+      if (gameOver) return;
+      gameOver = true;
+      pendingPlayer = null;
+      gameOverElement.textContent = message;
+      addLog(message);
+      render();
+    }
+
+    actionsElement.addEventListener("click", event => {
+      const button = event.target.closest("button[data-action]");
+      if (button && !button.disabled) takeAction(button.dataset.action);
+    });
+
+    countSelect.addEventListener("change", renderNameInputs);
+    document.getElementById("start-button").addEventListener("click", startGame);
+    document.getElementById("new-game").addEventListener("click", () => {
+      game.style.display = "none";
+      setup.style.display = "block";
+      gameOver = true;
+      document.body.classList.remove("playing");
+      document.querySelector(".rules-menu").open = false;
+    });
+    renderNameInputs();
+  </script>
+</body>
+</html>
