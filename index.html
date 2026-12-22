@@ -1674,6 +1674,9 @@
 
         city3d = {
           scene, camera, renderer, track, lamps, dragging: false,
+          cameraTarget: new THREE.Vector3(),
+          cameraInitialized: false,
+          lastFrameTime: null,
           pointerX: 0, pointerY: 0, resizeObserver: null, animationFrame: null
         };
         const canvas = renderer.domElement;
@@ -1758,14 +1761,20 @@
 
     function updateCityCamera() {
       if (!city3d || !players.length) return;
-      const player = players[currentPlayerIndex];
+      const cameraPlayerIndex = networkRole === "offline"
+        ? currentPlayerIndex
+        : networkRole === "host" ? 0 : localNetworkPlayerIndex;
+      const player = players[cameraPlayerIndex];
       if (!player) return;
       const current = city3d.track[player.position];
       const next = city3d.track[(player.position + 1) % city3d.track.length];
       cityBaseYaw = Math.atan2(-(next.x - current.x), -(next.z - current.z));
-      city3d.camera.position.set(current.x, 1.7, current.z);
+      city3d.cameraTarget.set(current.x, 1.7, current.z);
+      if (!city3d.cameraInitialized) {
+        city3d.camera.position.copy(city3d.cameraTarget);
+        city3d.cameraInitialized = true;
+      }
       city3d.camera.rotation.order = "YXZ";
-      city3d.camera.rotation.set(cityLookPitch, cityBaseYaw + cityLookYaw, 0);
     }
 
     function animateCityScene() {
@@ -1774,6 +1783,18 @@
         return;
       }
       city3d.animationFrame = requestAnimationFrame(animateCityScene);
+      const now = performance.now();
+      const elapsed = city3d.lastFrameTime === null ? 0 : Math.min(now - city3d.lastFrameTime, 100);
+      const movementBlend = 1 - Math.exp(-elapsed / 180);
+      city3d.lastFrameTime = now;
+      city3d.camera.position.lerp(city3d.cameraTarget, movementBlend);
+      const targetYaw = cityBaseYaw + cityLookYaw;
+      const yawDifference = Math.atan2(
+        Math.sin(targetYaw - city3d.camera.rotation.y),
+        Math.cos(targetYaw - city3d.camera.rotation.y)
+      );
+      city3d.camera.rotation.y += yawDifference * movementBlend;
+      city3d.camera.rotation.x += (cityLookPitch - city3d.camera.rotation.x) * movementBlend;
       const pulse = 1.1 + Math.sin(performance.now() * 0.006) * 0.2;
       city3d.lamps.forEach(lamp => { lamp.intensity = pulse; });
       const threatTint = cityThreat >= 70 ? "#4c3a3b" : cityThreat >= 40 ? "#48483f" : "#414e43";
@@ -1852,7 +1873,7 @@
         : `${active.name} (${roleInfo(active.role).name}) ist am Zug. Wähle deine Aktion für Tag ${day}.`;
 
       const waitingForChoice = pendingPlayer !== null;
-      const onlineTurnLocked = networkRole === "guest" && currentPlayerIndex !== localNetworkPlayerIndex;
+      const onlineTurnLocked = !isLocalPlayersTurn();
       actionsElement.querySelectorAll("button").forEach(button => {
         button.disabled = gameOver || waitingForChoice || onlineTurnLocked || !active.alive;
       });
@@ -1870,6 +1891,13 @@
         actionsElement.style.display = "grid";
         gameOverElement.style.display = "none";
       }
+    }
+
+    function isLocalPlayersTurn(playerIndex = currentPlayerIndex) {
+      if (playerIndex !== currentPlayerIndex) return false;
+      if (networkRole === "offline") return true;
+      const localPlayerIndex = networkRole === "host" ? 0 : localNetworkPlayerIndex;
+      return playerIndex === localPlayerIndex;
     }
 
     function renderPlayers() {
@@ -2058,7 +2086,11 @@
       stopButton.className = "action mini-game-stop";
       stopButton.type = "button";
       stopButton.textContent = "Jetzt stoppen";
-      stopButton.addEventListener("click", stopMiniGame);
+      stopButton.disabled = !isLocalPlayersTurn(players.indexOf(miniGame.player));
+      stopButton.addEventListener("click", () => {
+        if (!isLocalPlayersTurn(players.indexOf(miniGame.player))) return;
+        stopMiniGame();
+      });
       container.append(status, meter, stopButton);
       choiceBox.append(container);
     }
@@ -2308,9 +2340,12 @@
         }
         const cannotPay = ["food", "herbs", "cloth", "masks"]
           .some(key => choice[key] < 0 && !canPayResource(player, key, choice[key]));
-        button.disabled = Boolean(choice.disabled || cannotPay);
-        if (button.disabled) button.title = "Dafür hast du nicht genug Vorräte.";
+        const cannotControl = !isLocalPlayersTurn(playerIndex);
+        button.disabled = Boolean(choice.disabled || cannotPay || cannotControl);
+        if (cannotControl) button.title = "Nur die Person am Zug kann diese Entscheidung treffen.";
+        else if (cannotPay) button.title = "Dafür hast du nicht genug Vorräte.";
         button.addEventListener("click", () => {
+          if (!isLocalPlayersTurn(playerIndex)) return;
           if (networkRole === "guest") {
             button.disabled = true;
             sendGuestMessage({ type: "choice", index });
@@ -2487,7 +2522,7 @@
 
     actionsElement.addEventListener("click", event => {
       const button = event.target.closest("button[data-action]");
-      if (!button || button.disabled) return;
+      if (!button || button.disabled || !isLocalPlayersTurn()) return;
       if (networkRole === "guest") {
         sendGuestMessage({ type: "action", action: button.dataset.action });
         return;
