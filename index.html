@@ -334,6 +334,13 @@
     }
     .choice-box p { margin: 0 0 10px; color: var(--gold); font-weight: 700; }
     .choice-box .action { margin-top: 7px; }
+    .mini-game { display: grid; width: min(250px, 100%); gap: 5px; }
+    .mini-game-status { margin: 0; color: var(--gold); font: 700 10px Arial, sans-serif; }
+    .mini-game-meter { position: relative; height: 20px; overflow: hidden; border: 1px solid #d6bd82; border-radius: 5px; background: #26251f; }
+    .mini-game-target { position: absolute; top: 0; bottom: 0; background: #78a76c; opacity: .8; }
+    .mini-game-marker { position: absolute; top: 0; bottom: 0; width: 4px; background: #f3d16c; box-shadow: 0 0 5px #f3d16c; animation: mini-game-sweep 1.15s linear infinite alternate; }
+    @keyframes mini-game-sweep { from { left: 0; } to { left: calc(100% - 4px); } }
+    .mini-game-stop { min-height: 30px; padding: 5px 8px; font-size: 10px; text-align: center; }
     .game-over {
       display: none;
       padding: 14px;
@@ -473,6 +480,9 @@
     body.playing .choice-box { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0; padding: 0; border: 0; background: transparent; }
     body.playing .choice-box p { grid-column: 1 / -1; margin: 0; font: 700 10px Arial, sans-serif; }
     body.playing .choice-box .action { min-height: 33px; margin: 0; padding: 6px; font-size: 10px; text-align: center; }
+    body.playing .mini-game { gap: 3px; }
+    body.playing .mini-game-meter { height: 16px; }
+    body.playing .mini-game-stop { min-height: 26px; padding: 4px; }
     body.playing .choice-compact-label { display: none; }
     body.playing .choice-box .action:nth-child(n+6) { grid-column: 1 / -1; }
     body.playing .side-panel.wide { grid-column: auto; }
@@ -538,6 +548,9 @@
       body.playing .choice-box { gap: 2px; }
       body.playing .choice-box .action { min-height: 20px; padding: 2px; font-size: 8px; line-height: 1; }
       body.playing .choice-box p { font-size: 8px; }
+      body.playing .mini-game-status { font-size: 8px; }
+      body.playing .mini-game-meter { height: 12px; }
+      body.playing .mini-game-stop { min-height: 20px; padding: 2px; font-size: 8px; }
       body.playing .choice-full-label { display: none; }
       body.playing .choice-compact-label { display: inline; }
       body.playing .team-storage { margin-top: 4px; padding-top: 4px; }
@@ -607,6 +620,9 @@
             ungerade 1. Über Start erhältst du 3 Leben.
             <strong>Vorräte:</strong> Jede Person verbraucht pro Zug Nahrung; ohne Nahrung
             verlierst du 8 Leben. Inventarplätze sind begrenzt.
+            <strong>Timing-Spiele:</strong> Stoppe bei der Suche, beim Kräutermischen und beim
+            Maskennähen im grünen Bereich. Mehr Treffer bringen bessere Vorräte und Wirkungen;
+            beim Nähen sind mit drei Treffern zwei Masken möglich.
             <strong>Erkunden & Aufträge:</strong> Entdecke Orte und erfülle deinen persönlichen
             Auftrag für Vorräte. Stelle aus Stoff und Kräutern Schutzmasken her.
             <strong>Ansteckung:</strong> Ab 50 Ansteckung verlierst du pro Zug Leben; ab 75
@@ -670,7 +686,7 @@
               </button>
               <button class="action" data-action="scavenge">
                 <strong>Vorräte suchen</strong>
-                <small>Finde Nahrung und Kräuter – aber pass auf, wen du triffst.</small>
+                <small>Stoppe die Nadel im grünen Bereich, um Vorräte zu finden.</small>
               </button>
               <button class="action" data-action="rest">
                 <strong>Zu Hause ausruhen</strong>
@@ -678,7 +694,7 @@
               </button>
               <button class="action" data-action="medicine">
                 <strong>Kräuter anwenden</strong>
-                <small>Verbrauche ein Kraut, um Leben und Ansteckung zu senken.</small>
+                <small>Gutes Timing verbessert Heilung und senkt die Ansteckung stärker.</small>
               </button>
               <button class="action" data-action="explore">
                 <strong>Stadt erkunden</strong>
@@ -686,7 +702,7 @@
               </button>
               <button class="action" data-action="craft">
                 <strong>Schutzmaske herstellen</strong>
-                <small>Verbrauche 1 Stoff und 1 Kraut, um eine Ansteckung abzuwehren.</small>
+                <small>Triff beim Nähen die grünen Bereiche für bis zu zwei Masken.</small>
               </button>
             </div>
             <div id="game-over" class="game-over"></div>
@@ -890,6 +906,7 @@
     let day = 1;
     let deck = [];
     let pendingPlayer = null;
+    let miniGame = null;
     let gameOver = false;
     let gameMode = "solo";
     let teamResources = null;
@@ -987,6 +1004,7 @@
       day = 1;
       deck = [];
       pendingPlayer = null;
+      miniGame = null;
       gameOver = false;
       cityThreat = 10;
       logElement.replaceChildren();
@@ -1268,6 +1286,119 @@
       logElement.scrollTop = logElement.scrollHeight;
     }
 
+    function startMiniGame(player, action) {
+      const settings = {
+        scavenge: { title: "Vorräte suchen", rounds: 3, targetWidth: 29, instruction: "Stoppe die Nadel im grünen Bereich." },
+        medicine: { title: "Heilkräuter mischen", rounds: 2, targetWidth: 34, instruction: "Treffer verbessern die Wirkung des Krauts." },
+        craft: { title: "Schutzmaske nähen", rounds: 3, targetWidth: 23, instruction: "Je genauer du nähst, desto mehr Masken entstehen." }
+      }[action];
+      if (!settings) return;
+
+      pendingPlayer = player;
+      miniGame = { player, action, settings, round: 0, successes: 0 };
+      renderMiniGame();
+      render();
+    }
+
+    function renderMiniGame(feedback = "") {
+      const { settings, round, successes } = miniGame;
+      document.getElementById("center-event-title").textContent = settings.title;
+      document.getElementById("center-event-text").textContent = settings.instruction;
+      choiceBox.replaceChildren();
+
+      const container = document.createElement("div");
+      container.className = "mini-game";
+      const status = document.createElement("p");
+      status.className = "mini-game-status";
+      status.setAttribute("aria-live", "polite");
+      status.textContent = feedback || `Runde ${round + 1}/${settings.rounds} · Treffer: ${successes}`;
+      const meter = document.createElement("div");
+      meter.className = "mini-game-meter";
+      meter.setAttribute("aria-label", "Timing-Anzeige");
+      const target = document.createElement("span");
+      target.className = "mini-game-target";
+      target.style.left = `${Math.random() * (100 - settings.targetWidth)}%`;
+      target.style.width = `${settings.targetWidth}%`;
+      const marker = document.createElement("span");
+      marker.className = "mini-game-marker";
+      meter.append(target, marker);
+
+      const stopButton = document.createElement("button");
+      stopButton.className = "action mini-game-stop";
+      stopButton.type = "button";
+      stopButton.textContent = "Jetzt stoppen";
+      stopButton.addEventListener("click", stopMiniGame);
+      container.append(status, meter, stopButton);
+      choiceBox.append(container);
+    }
+
+    function stopMiniGame() {
+      if (!miniGame || pendingPlayer !== miniGame.player || gameOver) return;
+      const target = choiceBox.querySelector(".mini-game-target");
+      const marker = choiceBox.querySelector(".mini-game-marker");
+      const targetBounds = target.getBoundingClientRect();
+      const markerBounds = marker.getBoundingClientRect();
+      const markerPosition = markerBounds.left + markerBounds.width / 2;
+      if (markerPosition >= targetBounds.left && markerPosition <= targetBounds.right) {
+        miniGame.successes++;
+      }
+
+      miniGame.round++;
+      if (miniGame.round === miniGame.settings.rounds) {
+        resolveMiniGame();
+        return;
+      }
+      const feedback = markerPosition >= targetBounds.left && markerPosition <= targetBounds.right
+        ? "Treffer! Weiter geht's."
+        : "Daneben – versuch es noch einmal.";
+      renderMiniGame(feedback);
+    }
+
+    function resolveMiniGame() {
+      const { player, action, successes } = miniGame;
+      miniGame = null;
+      pendingPlayer = null;
+      choiceBox.replaceChildren();
+
+      if (action === "scavenge") {
+        const food = successes + (player.role === "scout" ? 1 : 0);
+        const herbs = successes >= 2 ? 1 : 0;
+        const cloth = successes === 3 ? 1 : 0;
+        const foundFood = adjustResource(player, "food", food, true);
+        const foundHerbs = adjustResource(player, "herbs", herbs, true);
+        const foundCloth = adjustResource(player, "cloth", cloth, true);
+        addLog(`${player.name} sucht Vorräte und findet ${foundFood} Nahrung, ${foundHerbs} Kräuter und ${foundCloth} Stoff (${successes}/3 Treffer).`);
+        if (foundFood < food || foundHerbs < herbs || foundCloth < cloth) {
+          addLog("Dein Inventar ist voll. Ein Teil der Vorräte bleibt zurück.");
+        }
+        progressQuest(player, "scavenge");
+        if (Math.random() < (player.role === "scout" ? 0.12 : 0.22)) {
+          changeInfection(player, 12);
+          addLog("Ein Kranker hustet in der Nähe. Du könntest dich angesteckt haben.");
+        }
+      } else if (action === "medicine") {
+        adjustResource(player, "herbs", -1);
+        const healing = (player.role === "healer" ? 12 : 4) + successes * 6;
+        const infectionReduction = 6 + successes * 6;
+        changeHealth(player, healing);
+        changeInfection(player, -infectionReduction);
+        addLog(`${player.name} verwendet ein Heilkraut (${successes}/2 Treffer).`);
+        progressQuest(player, "heal");
+      } else if (action === "craft") {
+        adjustResource(player, "herbs", -1);
+        adjustResource(player, "cloth", -1);
+        if (successes === 0) {
+          addLog(`${player.name} verpatzt das Nähen und verliert die Materialien.`);
+        } else {
+          const masks = successes === 3 ? 2 : 1;
+          const made = adjustResource(player, "masks", masks, true);
+          addLog(`${player.name} stellt ${made} Schutzmaske${made === 1 ? "" : "n"} her (${successes}/3 Treffer).`);
+          if (made < masks) addLog("Dein Inventar ist voll. Weitere Masken musst du zurücklassen.");
+        }
+      }
+      finishTurn(player);
+    }
+
     function takeAction(action) {
       if (gameOver || pendingPlayer) return;
       const player = players[currentPlayerIndex];
@@ -1293,39 +1424,24 @@
       }
 
       if (action === "scavenge") {
-        const foundFood = adjustResource(player, "food", player.role === "scout" ? 3 : 2, true);
-        const foundHerbs = adjustResource(player, "herbs", 1, true);
-        const foundCloth = adjustResource(player, "cloth", player.role === "scout" ? 2 : 1, true);
-        addLog(`${player.name} sucht Vorräte und findet ${foundFood} Nahrung, ${foundHerbs} Kräuter und ${foundCloth} Stoff.`);
-        if (inventoryCount(getResources(player)) >= inventoryLimit()) {
-          addLog("Dein Inventar ist voll. Weitere Vorräte musst du zurücklassen.");
-        }
-        progressQuest(player, "scavenge");
-        if (Math.random() < (player.role === "scout" ? 0.12 : 0.22)) {
-          changeInfection(player, 12);
-          addLog("Ein Kranker hustet in der Nähe. Du könntest dich angesteckt haben.");
-        }
+        startMiniGame(player, action);
+        return;
       } else if (action === "rest") {
         changeHealth(player, 8);
         changeInfection(player, -5);
         addLog(`${player.name} bleibt zu Hause und ruht sich aus.`);
         progressQuest(player, "heal");
       } else if (action === "medicine" && getResources(player).herbs > 0) {
-        adjustResource(player, "herbs", -1);
-        changeHealth(player, player.role === "healer" ? 24 : 16);
-        changeInfection(player, -18);
-        addLog(`${player.name} verwendet ein Heilkraut.`);
-        progressQuest(player, "heal");
+        startMiniGame(player, action);
+        return;
       } else if (action === "explore") {
         exploreCity(player);
         return;
       } else if (action === "craft") {
         const inventory = getResources(player);
         if (inventory.herbs < 1 || inventory.cloth < 1) return;
-        adjustResource(player, "herbs", -1);
-        adjustResource(player, "cloth", -1);
-        adjustResource(player, "masks", 1);
-        addLog(`${player.name} stellt eine Schutzmaske her.`);
+        startMiniGame(player, action);
+        return;
       }
       finishTurn(player);
     }
