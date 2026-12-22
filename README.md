@@ -4,7 +4,8 @@ Ein mittelalterliches Überlebens-Brettspiel als HTML-Spiel.
 
 ## Funktionen
 
-- Begehbare 3D-Stadt mit mittelalterlichen Marktständen, Bäumen und sichtbaren Spielfiguren.
+- Begehbare 3D-Stadt mit individuell gestalteten Häusern, beschilderter Kirche, Arzthaus,
+  Speicher, Friedhof, Klostergarten und Wachturm sowie Marktständen, Bäumen und Spielfiguren.
 - Mit der Vogelperspektive-Schaltfläche das ganze Spielfeld überblicken; die Spieleransicht folgt den eigenen Zügen.
 - Drei gleichzeitige Aufträge pro Person mit sichtbarem Fortschritt und Belohnungen.
 - Timing-Minispiele, deren Zielzone nach Treffern kleiner und die Nadel schneller wird.
