@@ -4,9 +4,11 @@ Ein mittelalterliches Überlebens-Brettspiel als HTML-Spiel.
 
 ## Funktionen
 
-- Begehbare 3D-Stadt: Mit Maus oder Touch umsehen; die Ansicht folgt den eigenen Zügen.
+- Begehbare 3D-Stadt mit mittelalterlichen Marktständen, Bäumen und sichtbaren Spielfiguren.
+- Mit der Vogelperspektive-Schaltfläche das ganze Spielfeld überblicken; die Spieleransicht folgt den eigenen Zügen.
 - Drei gleichzeitige Aufträge pro Person mit sichtbarem Fortschritt und Belohnungen.
 - Timing-Minispiele, deren Zielzone nach Treffern kleiner und die Nadel schneller wird.
+- Ereignisentscheidungen erst auswählen und bestätigen; die Auswahl wird im Multiplayer angezeigt und kurz animiert.
 - Online-Koop oder Wettkampf für bis zu vier Personen über einen teilbaren Raumlink; jede Person steuert nur die eigene Spielfigur.
 
 Für die 3D-Ansicht und Online-Räume ist eine Internetverbindung erforderlich. Online-Räume
