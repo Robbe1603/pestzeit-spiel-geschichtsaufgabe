@@ -103,6 +103,19 @@
     }
     .player-name-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .role-description { min-height: 16px; margin: 5px 0 0; color: var(--muted); font: 11px Arial, sans-serif; }
+    .online-panel { margin-top: 20px; padding-top: 16px; border-top: 1px solid #ffffff20; }
+    .online-panel h3 { margin: 0 0 5px; color: var(--gold); font: 700 15px Arial, sans-serif; }
+    .online-panel p { margin: 5px 0 10px; color: var(--muted); font: 11px/1.4 Arial, sans-serif; }
+    .online-panel label { display: block; margin: 8px 0 4px; font: 700 11px Arial, sans-serif; }
+    .online-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .online-actions .secondary { min-height: 38px; padding: 7px; font-size: 11px; }
+    .online-panel input, .online-panel select { min-height: 38px; font-size: 12px; }
+    .join-room-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
+    .join-room-row .secondary { min-height: 38px; padding: 7px 10px; font-size: 11px; }
+    .online-panel [hidden] { display: none; }
+    #invite-link { margin-top: 8px; }
+    #network-status { min-height: 16px; margin-bottom: 0; color: var(--gold); }
+    #network-status.network-error { color: var(--red); }
 
     .primary, .secondary, .action {
       min-height: 46px;
@@ -132,6 +145,7 @@
     }
     .board-wrap { padding: clamp(10px, 2vw, 22px); }
     .board {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       grid-template-rows: repeat(5, minmax(82px, 1fr));
@@ -210,6 +224,54 @@
         repeating-linear-gradient(45deg, #3c493d 0 2px, transparent 2px 8px);
       text-align: center;
     }
+    .board.is-three-dimensional {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      border: 1px solid #4a5447;
+      border-radius: 12px;
+      background: #4a574d;
+      box-shadow: inset 0 0 35px #0e1716aa;
+    }
+    .board.is-three-dimensional .tile { display: none; }
+    .city-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .city-view-hint { display: none; margin-top: 4px; color: #e6deca; font: 10px Arial, sans-serif; }
+    .board.is-three-dimensional .city-view-hint { display: block; }
+    .board.is-three-dimensional .board-center {
+      position: absolute;
+      z-index: 2;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      width: min(210px, calc(100% - 20px));
+      align-items: flex-start;
+      padding: 8px 10px;
+      border-color: #dfc27c99;
+      background: #17211dd9;
+      text-align: left;
+      pointer-events: none;
+    }
+    .board.is-three-dimensional .board-center .dice-face { display: none; }
+    .board.is-three-dimensional .board-center h2 { font-size: 15px; }
+    .board.is-three-dimensional .board-center > p { display: none; }
+    .board.is-three-dimensional .city-status { width: 100%; margin-top: 4px; }
+    .board.is-three-dimensional .discovery-list { gap: 3px; margin-top: 4px; }
+    .board.is-three-dimensional .discovery { padding: 2px 5px; font-size: 8px; }
+    .board.is-three-dimensional .center-event { pointer-events: auto; }
+    .board.is-three-dimensional .board-center.event-active {
+      inset: 0;
+      width: auto;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 0;
+      background: #0c15137a;
+      text-align: center;
+      pointer-events: auto;
+    }
+    .board.is-three-dimensional .board-center.event-active .center-event { width: min(320px, 94%); }
     #game.high-threat .board-center {
       border-color: #b65b53;
       box-shadow: inset 0 0 35px #8f373344, 0 0 22px #b34d3a33;
@@ -268,6 +330,10 @@
     .player-field { margin-top: 2px; color: var(--muted); font: 12px Arial, sans-serif; }
     .player-role { margin-top: 5px; color: var(--gold); font: 12px Arial, sans-serif; }
     .player-quest { margin-top: 7px; padding-top: 7px; border-top: 1px solid #ffffff12; color: #d7d0bc; font: 11px/1.35 Arial, sans-serif; }
+    .player-quest summary { color: var(--gold); cursor: pointer; font-weight: 700; }
+    .quest-list { display: grid; gap: 5px; margin-top: 6px; }
+    .quest-item { color: #d7d0bc; }
+    .quest-item.complete { color: var(--green); }
     .stat-line { display: flex; justify-content: space-between; margin-top: 9px; font: 12px Arial, sans-serif; }
     .meter {
       height: 7px;
@@ -449,7 +515,8 @@
     body.playing .player-card { min-width: 0; margin: 0; padding: 7px; }
     body.playing .player-heading { font-size: 12px; }
     body.playing .player-field, body.playing .player-role { font-size: 10px; }
-    body.playing .player-quest { display: -webkit-box; overflow: hidden; font-size: 10px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    body.playing .player-quest { font-size: 9px; }
+    body.playing .quest-list { max-height: 120px; overflow-y: auto; }
     body.playing .stat-line { margin-top: 5px; font-size: 10px; }
     body.playing .meter { height: 5px; margin-top: 3px; }
     body.playing .resources { gap: 4px; margin-top: 6px; }
@@ -493,7 +560,7 @@
       body.playing .board { width: min(100%, calc(100dvh - 76px)); }
       body.playing .sidebar { gap: 6px; }
       body.playing .player-card { padding: 5px; }
-      body.playing .player-quest { display: none; }
+      body.playing .player-quest { margin-top: 4px; padding-top: 4px; font-size: 8px; }
       body.playing .action small { display: none; }
       body.playing .action { min-height: 36px; text-align: center; }
     }
@@ -512,6 +579,7 @@
       }
       body.playing .board-wrap { height: 100%; min-height: 0; max-height: none; padding: 4px; }
       body.playing .board { width: min(100%, 64dvh, calc(100dvh - 406px)); height: auto; max-width: 100%; max-height: 100%; grid-template-rows: repeat(5, minmax(0, 1fr)); }
+      body.playing .board.is-three-dimensional { width: 100%; height: auto; max-height: 100%; aspect-ratio: 16 / 10; }
       body.playing .sidebar {
         grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
         grid-template-rows: auto auto;
@@ -526,7 +594,8 @@
       body.playing .section-title { margin-bottom: 4px; font-size: 10px; }
       body.playing .player-list { grid-template-columns: 1fr; gap: 3px; }
       body.playing .player-card { padding: 4px; }
-      body.playing .player-field, body.playing .player-role, body.playing .player-quest { display: none; }
+      body.playing .player-field, body.playing .player-role { display: none; }
+      body.playing .player-quest { margin-top: 2px; padding-top: 2px; font-size: 8px; }
       body.playing .player-heading { font-size: 10px; }
       body.playing .stat-line { margin-top: 3px; font-size: 9px; }
       body.playing .resources { display: none; }
@@ -566,8 +635,8 @@
     }
     @media (max-width: 900px) and (min-width: 681px) and (max-height: 750px) {
       body.playing .player-field,
-      body.playing .player-role,
-      body.playing .player-quest { display: none; }
+      body.playing .player-role { display: none; }
+      body.playing .player-quest { font-size: 8px; }
       body.playing .resources {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -625,6 +694,10 @@
             beim Nähen sind mit drei Treffern zwei Masken möglich.
             <strong>Erkunden & Aufträge:</strong> Entdecke Orte und erfülle deinen persönlichen
             Auftrag für Vorräte. Stelle aus Stoff und Kräutern Schutzmasken her.
+            <strong>3D-Ansicht:</strong> Ziehe mit Maus oder Touch, um dich umzusehen. Würfle,
+            um dich durch die Stadt zu bewegen.
+            <strong>Online-Spiel:</strong> Erstelle einen Raum und teile den Link mit bis zu
+            drei Mitspielenden. Eine Internetverbindung ist erforderlich.
             <strong>Ansteckung:</strong> Ab 50 Ansteckung verlierst du pro Zug Leben; ab 75
             wird es deutlich gefährlicher. Kräuter und Ruhe senken die Ansteckung.
             <strong>Pestwellen:</strong> Alle drei Tage steigt die Gefahr und verstärkt das Fieber.
@@ -660,6 +733,26 @@
       </div>
       <div id="name-list" class="name-list"></div>
       <button id="start-button" class="primary">Spiel beginnen</button>
+      <section class="online-panel" aria-label="Online-Spiel">
+        <h3>Mit Freunden online spielen</h3>
+        <p>Der Raum nutzt PeerJS zur Verbindung. Dafür werden Internet und ein öffentlicher Vermittlungsdienst benötigt; der Host teilt den Spielstand.</p>
+        <label for="online-mode">Online-Spielmodus</label>
+        <select id="online-mode">
+          <option value="coop">Koop – gemeinsam überleben</option>
+          <option value="competitive">Wettkampf – die letzte Person gewinnt</option>
+        </select>
+        <div class="online-actions">
+          <button id="create-room" class="secondary" type="button">Online-Raum erstellen</button>
+          <button id="copy-invite" class="secondary" type="button" hidden>Einladungslink kopieren</button>
+        </div>
+        <label for="room-code">Oder mit einem Raumcode beitreten</label>
+        <div class="join-room-row">
+          <input id="room-code" type="text" maxlength="6" placeholder="6-stelliger Code" autocomplete="off">
+          <button id="join-room" class="secondary" type="button">Beitreten</button>
+        </div>
+        <input id="invite-link" type="text" readonly hidden aria-label="Einladungslink">
+        <p id="network-status" role="status" aria-live="polite"></p>
+      </section>
     </section>
 
     <section id="game" class="game">
@@ -717,6 +810,8 @@
     </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     "use strict";
 
@@ -763,7 +858,10 @@
     const questTemplates = [
       { id: "scavenge", text: "Suche zweimal Vorräte", target: "scavenge", goal: 2, reward: { food: 2 } },
       { id: "explore", text: "Entdecke zwei neue Orte", target: "explore", goal: 2, reward: { herbs: 1, food: 1 } },
-      { id: "heal", text: "Nutze zweimal eine Heilaktion", target: "heal", goal: 2, reward: { herbs: 2 } }
+      { id: "heal", text: "Nutze zweimal eine Heilaktion", target: "heal", goal: 2, reward: { herbs: 1, health: 8 } },
+      { id: "craft", text: "Stelle eine Schutzmaske her", target: "craft", goal: 1, reward: { food: 1, masks: 1 } },
+      { id: "travel", text: "Reise dreimal durch die Stadt", target: "travel", goal: 3, reward: { food: 2, cloth: 1 } },
+      { id: "survive", text: "Überstehe drei eigene Züge", target: "survive", goal: 3, reward: { health: 10, food: 1 } }
     ];
     const eventCards = [
       {
@@ -907,10 +1005,23 @@
     let deck = [];
     let pendingPlayer = null;
     let miniGame = null;
+    let pendingChoice = null;
     let gameOver = false;
     let gameMode = "solo";
     let teamResources = null;
     let cityThreat = 10;
+    let peerClient = null;
+    let networkRole = "offline";
+    let roomCode = "";
+    let localNetworkPlayerIndex = -1;
+    let roomParticipants = [];
+    let hostConnections = new Map();
+    let guestConnection = null;
+    let roomStarted = false;
+    let city3d = null;
+    let cityBaseYaw = 0;
+    let cityLookYaw = 0;
+    let cityLookPitch = 0;
 
     const setup = document.getElementById("setup");
     const game = document.getElementById("game");
@@ -918,6 +1029,12 @@
     const countSelect = document.getElementById("player-count");
     const modeRow = document.getElementById("mode-row");
     const modeSelect = document.getElementById("game-mode");
+    const onlineModeSelect = document.getElementById("online-mode");
+    const startButton = document.getElementById("start-button");
+    const networkStatus = document.getElementById("network-status");
+    const roomCodeInput = document.getElementById("room-code");
+    const inviteLinkInput = document.getElementById("invite-link");
+    const copyInviteButton = document.getElementById("copy-invite");
     const boardElement = document.getElementById("board");
     const playersElement = document.getElementById("players");
     const logElement = document.getElementById("log");
@@ -973,12 +1090,27 @@
     }
 
     function startGame() {
+      if (networkRole === "guest") return;
       const nameFields = Array.from(nameList.querySelectorAll('input[type="text"]'));
       const roleFields = Array.from(nameList.querySelectorAll("[data-role-select]"));
-      gameMode = nameFields.length === 1 ? "solo" : modeSelect.value;
-      players = nameFields.map((input, index) => ({
+      if (networkRole === "host" && roomParticipants.length === 0) {
+        setNetworkStatus("Warte, bis mindestens eine Person beigetreten ist.", true);
+        return;
+      }
+
+      const localProfiles = nameFields.map((input, index) => ({
         name: input.value.trim() || `Person ${index + 1}`,
-        role: roleFields[index].value,
+        role: roleFields[index].value
+      }));
+      const startingPlayers = networkRole === "host"
+        ? [localProfiles[0], ...roomParticipants.map(participant => ({ name: participant.name, role: participant.role }))]
+        : localProfiles;
+      gameMode = networkRole === "host"
+        ? onlineModeSelect.value
+        : nameFields.length === 1 ? "solo" : modeSelect.value;
+      players = startingPlayers.map((profile, index) => ({
+        name: profile.name,
+        role: profile.role,
         position: 0,
         health: 100,
         infection: 0,
@@ -989,7 +1121,7 @@
         skipNextTurn: false,
         savedByGuard: false,
         discoveries: new Set(),
-        quest: createQuest()
+        quests: createQuests()
       }));
       teamResources = gameMode === "coop"
         ? { food: players.length * 2, herbs: players.length, cloth: 1, masks: 0 }
@@ -1005,6 +1137,7 @@
       deck = [];
       pendingPlayer = null;
       miniGame = null;
+      pendingChoice = null;
       gameOver = false;
       cityThreat = 10;
       logElement.replaceChildren();
@@ -1014,15 +1147,26 @@
       setup.style.display = "none";
       game.style.display = "block";
       document.body.classList.add("playing");
+      roomStarted = networkRole === "host";
       addLog(gameMode === "coop"
         ? "Ihr teilt ein gemeinsames Lager. Überlebt zehn Tage – eine Person genügt für den Teamsieg."
-        : "Die Stadttore schliessen sich. Jede Person startet mit Vorräten und einem Auftrag.");
+        : "Die Stadttore schliessen sich. Jede Person startet mit Vorräten und mehreren Aufträgen.");
       render();
+      if (networkRole === "host") broadcastNetworkState();
     }
 
-    function createQuest() {
-      const template = questTemplates[Math.floor(Math.random() * questTemplates.length)];
-      return { ...template, progress: 0, complete: false };
+    function createQuests() {
+      const available = [...questTemplates];
+      for (let index = available.length - 1; index > 0; index--) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        [available[index], available[swapIndex]] = [available[swapIndex], available[index]];
+      }
+      return available.slice(0, 3).map(quest => ({
+        ...quest,
+        reward: { ...quest.reward },
+        progress: 0,
+        complete: false
+      }));
     }
 
     function roleInfo(roleId) {
@@ -1063,14 +1207,585 @@
     }
 
     function progressQuest(player, target) {
-      const quest = player.quest;
-      if (quest.complete || quest.target !== target) return;
-      quest.progress++;
-      if (quest.progress < quest.goal) return;
+      player.quests.forEach(quest => {
+        if (quest.complete || quest.target !== target) return;
+        quest.progress++;
+        if (quest.progress < quest.goal) return;
 
-      quest.complete = true;
-      Object.keys(quest.reward).forEach(key => adjustResource(player, key, quest.reward[key]));
-      addLog(`${player.name} erfüllt den Auftrag und erhält eine Belohnung.`);
+        quest.complete = true;
+        Object.entries(quest.reward).forEach(([key, amount]) => {
+          if (key === "health") changeHealth(player, amount);
+          else if (key === "infection") changeInfection(player, amount);
+          else adjustResource(player, key, amount);
+        });
+        addLog(`${player.name} erfüllt den Auftrag „${quest.text}“ und erhält ${formatQuestReward(quest.reward)}.`);
+      });
+    }
+
+    function formatQuestReward(reward) {
+      const resourceIcons = { food: "🥖", herbs: "🌿", cloth: "🧵", masks: "😷" };
+      return Object.entries(reward).map(([key, amount]) => {
+        if (key === "health") return `+${amount} Leben`;
+        if (key === "infection") return `Ansteckung ${amount > 0 ? "+" : ""}${amount}`;
+        return `+${amount} ${resourceIcons[key]}`;
+      }).join(", ");
+    }
+
+    function setNetworkStatus(message, isError = false) {
+      networkStatus.textContent = message;
+      networkStatus.classList.toggle("network-error", isError);
+    }
+
+    function resetNetworkSession() {
+      const activePeer = peerClient;
+      peerClient = null;
+      networkRole = "offline";
+      roomCode = "";
+      localNetworkPlayerIndex = -1;
+      roomParticipants = [];
+      hostConnections = new Map();
+      guestConnection = null;
+      roomStarted = false;
+      startButton.disabled = false;
+      startButton.textContent = "Spiel beginnen";
+      copyInviteButton.hidden = true;
+      inviteLinkInput.hidden = true;
+      inviteLinkInput.value = "";
+      setNetworkStatus("");
+      if (activePeer && !activePeer.destroyed) activePeer.destroy();
+    }
+
+    function createOnlineRoom() {
+      resetNetworkSession();
+      if (!window.Peer) {
+        setNetworkStatus("PeerJS wurde nicht geladen. Prüfe deine Internetverbindung.", true);
+        return;
+      }
+      if (location.protocol !== "https:") {
+        setNetworkStatus("Online-Räume funktionieren über die HTTPS-Spielseite auf GitHub Pages.", true);
+        return;
+      }
+
+      networkRole = "host";
+      roomCode = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+      startButton.disabled = true;
+      startButton.textContent = "Warte auf Mitspieler …";
+      setNetworkStatus(`Online-Raum ${roomCode} wird erstellt …`);
+      peerClient = new Peer(`pestzeit-${roomCode.toLowerCase()}`);
+      peerClient.on("open", () => {
+        const invite = new URL(location.href);
+        invite.searchParams.set("room", roomCode);
+        inviteLinkInput.value = invite.href;
+        inviteLinkInput.hidden = false;
+        copyInviteButton.hidden = false;
+        updateOnlineLobby();
+      });
+      peerClient.on("connection", connection => {
+        connection.on("data", data => handleHostMessage(connection, data));
+        connection.on("close", () => {
+          hostConnections.delete(connection.peer);
+          if (!roomStarted) {
+            roomParticipants = roomParticipants.filter(participant => participant.peerId !== connection.peer);
+            broadcastLobby();
+          } else {
+            setNetworkStatus(`${connection.peer} hat die Verbindung verloren. Der Spielstand bleibt beim Host.`);
+          }
+        });
+        connection.on("error", error => {
+          console.error("Online-Verbindung fehlgeschlagen.", error);
+          setNetworkStatus(`Verbindungsfehler: ${error.message}`, true);
+        });
+      });
+      peerClient.on("error", error => {
+        console.error("PeerJS-Raumfehler.", error);
+        setNetworkStatus(`Online-Raum konnte nicht erstellt werden: ${error.message}`, true);
+        startButton.disabled = true;
+      });
+    }
+
+    function joinOnlineRoom() {
+      resetNetworkSession();
+      if (!window.Peer) {
+        setNetworkStatus("PeerJS wurde nicht geladen. Prüfe deine Internetverbindung.", true);
+        return;
+      }
+      if (location.protocol !== "https:") {
+        setNetworkStatus("Online-Räume funktionieren über die HTTPS-Spielseite auf GitHub Pages.", true);
+        return;
+      }
+
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) {
+        setNetworkStatus("Gib einen gültigen sechsstelligen Raumcode ein.", true);
+        return;
+      }
+      const input = nameList.querySelector('input[type="text"]');
+      const roleSelect = nameList.querySelector("[data-role-select]");
+      if (!input || !roleSelect) {
+        setNetworkStatus("Name und Rolle konnten nicht gelesen werden.", true);
+        return;
+      }
+
+      roomCode = code;
+      networkRole = "guest";
+      startButton.disabled = true;
+      startButton.textContent = "Online-Spiel beitreten";
+      setNetworkStatus(`Verbinde mit Raum ${roomCode} …`);
+      peerClient = new Peer();
+      peerClient.on("open", () => {
+        guestConnection = peerClient.connect(`pestzeit-${roomCode.toLowerCase()}`, { reliable: true });
+        guestConnection.on("open", () => {
+          guestConnection.send({
+            type: "hello",
+            name: input.value.trim().slice(0, 18) || "Gast",
+            role: roleSelect.value
+          });
+        });
+        guestConnection.on("data", handleGuestMessage);
+        guestConnection.on("close", () => {
+          if (networkRole === "guest") setNetworkStatus("Verbindung zum Host getrennt.", true);
+        });
+        guestConnection.on("error", error => {
+          console.error("Verbindung zum Host fehlgeschlagen.", error);
+          resetNetworkSession();
+          setNetworkStatus(`Verbindungsfehler: ${error.message}`, true);
+        });
+      });
+      peerClient.on("error", error => {
+        console.error("PeerJS-Beitritt fehlgeschlagen.", error);
+        resetNetworkSession();
+        setNetworkStatus(`Beitritt fehlgeschlagen: ${error.message}`, true);
+      });
+    }
+
+    function handleHostMessage(connection, data) {
+      if (!data || typeof data !== "object") return;
+      if (data.type === "hello") {
+        if (roomStarted) {
+          connection.send({ type: "rejected", message: "Das Spiel hat bereits begonnen." });
+          return;
+        }
+        if (roomParticipants.some(participant => participant.peerId === connection.peer)) return;
+        if (roomParticipants.length >= 3) {
+          connection.send({ type: "rejected", message: "Der Raum ist voll (maximal vier Personen)." });
+          return;
+        }
+        const role = roles.some(item => item.id === data.role) ? data.role : roles[0].id;
+        const participant = {
+          peerId: connection.peer,
+          name: typeof data.name === "string" ? data.name.trim().slice(0, 18) || "Gast" : "Gast",
+          role
+        };
+        roomParticipants.push(participant);
+        hostConnections.set(connection.peer, connection);
+        broadcastLobby();
+        return;
+      }
+
+      const participantIndex = roomParticipants.findIndex(participant => participant.peerId === connection.peer) + 1;
+      if (participantIndex < 1 || participantIndex >= players.length) return;
+      if (data.type === "action") {
+        const allowedActions = ["travel", "scavenge", "rest", "medicine", "explore", "craft"];
+        if (!allowedActions.includes(data.action) || currentPlayerIndex !== participantIndex || pendingPlayer) return;
+        const resources = getResources(players[participantIndex]);
+        if (data.action === "medicine" && resources.herbs < 1) return;
+        if (data.action === "craft" && (resources.herbs < 1 || resources.cloth < 1)) return;
+        takeAction(data.action);
+        broadcastNetworkState();
+      } else if (data.type === "minigame-stop") {
+        if (typeof data.hit !== "boolean" || !Number.isInteger(data.round) || !miniGame
+          || data.round !== miniGame.round || players[currentPlayerIndex] !== miniGame.player
+          || currentPlayerIndex !== participantIndex) return;
+        stopMiniGame(data.hit);
+      } else if (data.type === "choice") {
+        if (!pendingChoice || pendingChoice.playerIndex !== participantIndex
+          || currentPlayerIndex !== participantIndex || !Number.isInteger(data.index)) return;
+        const choice = pendingChoice.choices[data.index];
+        if (!choice) return;
+        chooseEvent(players[participantIndex], choice);
+        broadcastNetworkState();
+      }
+    }
+
+    function handleGuestMessage(data) {
+      if (!data || typeof data !== "object") return;
+      if (data.type === "rejected") {
+        resetNetworkSession();
+        setNetworkStatus(data.message || "Der Host hat den Beitritt abgelehnt.", true);
+      } else if (data.type === "lobby") {
+        localNetworkPlayerIndex = data.playerIndex;
+        setNetworkStatus(`Verbunden mit Raum ${roomCode}. ${data.names.join(", ")} · Warte auf den Host.`);
+      } else if (data.type === "state") {
+        applyNetworkState(data);
+      }
+    }
+
+    function broadcastLobby() {
+      if (networkRole !== "host") return;
+      const hostInput = nameList.querySelector('input[type="text"]');
+      const names = [hostInput ? hostInput.value.trim() || "Host" : "Host",
+        ...roomParticipants.map(participant => participant.name)];
+      const summary = {
+        type: "lobby",
+        names,
+        roomCode,
+        playerIndex: 0
+      };
+      hostConnections.forEach((connection, peerId) => {
+        if (!connection.open) return;
+        const participantIndex = roomParticipants.findIndex(participant => participant.peerId === peerId) + 1;
+        connection.send({ ...summary, playerIndex: participantIndex });
+      });
+      updateOnlineLobby();
+    }
+
+    function updateOnlineLobby() {
+      if (networkRole !== "host") return;
+      const hostInput = nameList.querySelector('input[type="text"]');
+      const hostName = hostInput ? hostInput.value.trim() || "Host" : "Host";
+      const names = [hostName, ...roomParticipants.map(participant => participant.name)];
+      setNetworkStatus(`Raum ${roomCode} · ${names.length}/4 verbunden: ${names.join(", ")}`);
+      startButton.disabled = roomParticipants.length === 0;
+      startButton.textContent = roomParticipants.length === 0 ? "Warte auf Mitspieler …" : "Online-Spiel starten";
+    }
+
+    function sendGuestMessage(message) {
+      if (!guestConnection || !guestConnection.open) {
+        setNetworkStatus("Die Verbindung zum Host ist unterbrochen.", true);
+        return false;
+      }
+      guestConnection.send(message);
+      return true;
+    }
+
+    function broadcastNetworkState() {
+      if (networkRole !== "host" || !roomStarted) return;
+      const snapshot = {
+        type: "state",
+        players: players.map(player => ({
+          ...player,
+          discoveries: Array.from(player.discoveries),
+          quests: player.quests.map(quest => ({ ...quest, reward: { ...quest.reward } }))
+        })),
+        currentPlayerIndex,
+        day,
+        gameMode,
+        teamResources: teamResources ? { ...teamResources } : null,
+        cityThreat,
+        gameOver,
+        gameMessage: gameOverElement.textContent,
+        pendingPlayerIndex: pendingPlayer ? players.indexOf(pendingPlayer) : null,
+        pendingChoice: pendingChoice ? {
+          playerIndex: pendingChoice.playerIndex,
+          prompt: pendingChoice.prompt,
+          description: pendingChoice.description,
+          choices: pendingChoice.choices.map(choice => ({ ...choice }))
+        } : null,
+        miniGame: miniGame ? {
+          playerIndex: players.indexOf(miniGame.player),
+          action: miniGame.action,
+          settings: { ...miniGame.settings },
+          round: miniGame.round,
+          successes: miniGame.successes,
+          difficulty: miniGame.difficulty
+        } : null,
+        log: Array.from(logElement.children, entry => entry.textContent)
+      };
+      hostConnections.forEach(connection => {
+        if (connection.open) connection.send(snapshot);
+      });
+    }
+
+    function applyNetworkState(state) {
+      if (networkRole !== "guest") return;
+      players = state.players.map(player => ({
+        ...player,
+        discoveries: new Set(player.discoveries),
+        quests: player.quests.map(quest => ({ ...quest, reward: { ...quest.reward } }))
+      }));
+      currentPlayerIndex = state.currentPlayerIndex;
+      day = state.day;
+      gameMode = state.gameMode;
+      teamResources = state.teamResources ? { ...state.teamResources } : null;
+      cityThreat = state.cityThreat;
+      gameOver = state.gameOver;
+      pendingPlayer = state.pendingPlayerIndex === null ? null : players[state.pendingPlayerIndex];
+      pendingChoice = state.pendingChoice;
+      miniGame = state.miniGame
+        ? { ...state.miniGame, player: players[state.miniGame.playerIndex], settings: { ...state.miniGame.settings } }
+        : null;
+      if (setup.style.display !== "none") {
+        buildBoard();
+        setup.style.display = "none";
+        game.style.display = "block";
+        document.body.classList.add("playing");
+      }
+      gameOverElement.textContent = state.gameMessage || "";
+      gameOverElement.style.display = gameOver ? "block" : "none";
+      logElement.replaceChildren(...state.log.map(message => {
+        const entry = document.createElement("div");
+        entry.className = "log-entry";
+        entry.textContent = message;
+        return entry;
+      }));
+      render();
+      if (miniGame) renderMiniGame();
+      else if (pendingChoice) renderPendingChoice();
+      else choiceBox.replaceChildren();
+    }
+
+    function attachCityScene() {
+      if (!window.THREE) {
+        boardElement.classList.remove("is-three-dimensional");
+        document.getElementById("city3d-hint").textContent = "Die 3D-Bibliothek konnte nicht geladen werden; das Brett bleibt sichtbar.";
+        return;
+      }
+
+      if (!city3d) {
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        } catch (error) {
+          console.error("Die 3D-Stadt konnte nicht gestartet werden.", error);
+          boardElement.classList.remove("is-three-dimensional");
+          document.getElementById("city3d-hint").textContent = "3D ist auf diesem Gerät nicht verfügbar; das Brett bleibt sichtbar.";
+          return;
+        }
+
+        const scene = new THREE.Scene();
+        const skyColor = new THREE.Color("#414e43");
+        scene.background = skyColor;
+        scene.fog = new THREE.Fog("#414e43", 30, 82);
+        const camera = new THREE.PerspectiveCamera(67, 1, 0.1, 120);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        if ("outputColorSpace" in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
+        else renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 0.85;
+
+        scene.add(new THREE.HemisphereLight("#d8e0cd", "#26332d", 0.45));
+        const moonlight = new THREE.DirectionalLight("#f4dfb4", 0.7);
+        moonlight.position.set(-18, 30, 16);
+        moonlight.castShadow = true;
+        moonlight.shadow.mapSize.set(1024, 1024);
+        scene.add(moonlight);
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(110, 110),
+          new THREE.MeshStandardMaterial({ color: "#28352d", roughness: 1 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.3;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        const track = positions.map(([row, column]) => new THREE.Vector3((column - 3) * 9, 0, (3 - row) * 9));
+        track.forEach((point, index) => {
+          const next = track[(index + 1) % track.length];
+          const dx = next.x - point.x;
+          const dz = next.z - point.z;
+          const segment = new THREE.Mesh(
+            new THREE.BoxGeometry(5.1, 0.16, Math.hypot(dx, dz) + 1),
+            new THREE.MeshStandardMaterial({ color: "#656254", roughness: 0.95 })
+          );
+          segment.position.set((point.x + next.x) / 2, 0, (point.z + next.z) / 2);
+          segment.rotation.y = Math.atan2(dx, dz);
+          segment.receiveShadow = true;
+          scene.add(segment);
+
+          const tileColor = {
+            safe: "#837654",
+            event: "#927342",
+            heal: "#596d4d",
+            harm: "#795042",
+            death: "#5d4b5a"
+          }[spaces[index].type];
+          const tile = new THREE.Mesh(
+            new THREE.BoxGeometry(4.3, 0.3, 4.3),
+            new THREE.MeshStandardMaterial({ color: tileColor, roughness: 0.86 })
+          );
+          tile.position.set(point.x, 0.19, point.z);
+          tile.receiveShadow = true;
+          tile.castShadow = true;
+          scene.add(tile);
+        });
+
+        const buildingColors = ["#5e4d3e", "#65483d", "#4f584d", "#66543e"];
+        for (let index = 0; index < track.length; index++) {
+          const point = track[index];
+          const next = track[(index + 1) % track.length];
+          const direction = new THREE.Vector3(next.x - point.x, 0, next.z - point.z).normalize();
+          const side = new THREE.Vector3(direction.z, 0, -direction.x);
+          [-1, 1].forEach((sideSign, sideIndex) => {
+            const houseX = point.x + side.x * sideSign * 7;
+            const houseZ = point.z + side.z * sideSign * 7;
+            const facingRoad = Math.atan2(point.x - houseX, point.z - houseZ) + Math.PI;
+            const colorIndex = (index + sideIndex) % buildingColors.length;
+            createCityHouse(scene, houseX, houseZ, buildingColors[colorIndex], facingRoad);
+          });
+        }
+
+        const fountain = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.5, 2.8, 0.55, 12),
+          new THREE.MeshStandardMaterial({ color: "#777b6e", roughness: 0.8 })
+        );
+        fountain.position.y = 0;
+        fountain.receiveShadow = true;
+        scene.add(fountain);
+        const fountainWater = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.7, 1.7, 0.18, 12),
+          new THREE.MeshStandardMaterial({ color: "#668d8c", roughness: 0.3, metalness: 0.2 })
+        );
+        fountainWater.position.y = 0.35;
+        scene.add(fountainWater);
+        const fountainColumn = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.55, 1.3, 8),
+          new THREE.MeshStandardMaterial({ color: "#99947e", roughness: 0.75 })
+        );
+        fountainColumn.position.y = 0.8;
+        scene.add(fountainColumn);
+
+        const lamps = [];
+        for (let index = 1; index < track.length; index += 3) {
+          const point = track[index];
+          const outward = new THREE.Vector3(point.x, 0, point.z).normalize();
+          const x = point.x - outward.x * 1.8;
+          const z = point.z - outward.z * 1.8;
+          const post = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.13, 2.7, 6),
+            new THREE.MeshStandardMaterial({ color: "#43372b", roughness: 0.8 })
+          );
+          post.position.set(x, 1.35, z);
+          post.castShadow = true;
+          scene.add(post);
+          const flame = new THREE.Mesh(
+            new THREE.SphereGeometry(0.2, 8, 6),
+            new THREE.MeshBasicMaterial({ color: "#ffc46b" })
+          );
+          flame.position.set(x, 2.75, z);
+          scene.add(flame);
+          const light = new THREE.PointLight("#ffb85e", 1.4, 10);
+          light.position.copy(flame.position);
+          scene.add(light);
+          lamps.push(light);
+        }
+
+        city3d = {
+          scene, camera, renderer, track, lamps, dragging: false,
+          pointerX: 0, pointerY: 0, resizeObserver: null, animationFrame: null
+        };
+        const canvas = renderer.domElement;
+        canvas.className = "city-canvas";
+        canvas.setAttribute("aria-label", "Begehbare 3D-Ansicht der mittelalterlichen Stadt");
+        canvas.tabIndex = 0;
+        canvas.addEventListener("pointerdown", event => {
+          city3d.dragging = true;
+          city3d.pointerX = event.clientX;
+          city3d.pointerY = event.clientY;
+          canvas.setPointerCapture(event.pointerId);
+        });
+        canvas.addEventListener("pointermove", event => {
+          if (!city3d.dragging) return;
+          cityLookYaw -= (event.clientX - city3d.pointerX) * 0.006;
+          cityLookPitch = Math.max(-0.45, Math.min(0.35, cityLookPitch - (event.clientY - city3d.pointerY) * 0.004));
+          city3d.pointerX = event.clientX;
+          city3d.pointerY = event.clientY;
+          updateCityCamera();
+        });
+        canvas.addEventListener("pointerup", () => { city3d.dragging = false; });
+        canvas.addEventListener("pointercancel", () => { city3d.dragging = false; });
+
+        city3d.resizeObserver = new ResizeObserver(resizeCityScene);
+        city3d.resizeObserver.observe(boardElement);
+        window.addEventListener("resize", resizeCityScene);
+      }
+
+      boardElement.classList.add("is-three-dimensional");
+      boardElement.append(city3d.renderer.domElement);
+      resizeCityScene();
+      updateCityCamera();
+      startCityAnimation();
+    }
+
+    function createCityHouse(scene, x, z, color, rotation) {
+      const house = new THREE.Group();
+      house.position.set(x, 0, z);
+      house.rotation.y = rotation;
+      const walls = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 3.8, 4.1),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.95 })
+      );
+      walls.position.y = 2;
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      house.add(walls);
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(3.35, 2.6, 4),
+        new THREE.MeshStandardMaterial({ color: "#383229", roughness: 0.9 })
+      );
+      roof.position.y = 5.15;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      house.add(roof);
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 1.55, 0.12),
+        new THREE.MeshStandardMaterial({ color: "#453326", roughness: 0.8 })
+      );
+      door.position.set(0, 0.8, 2.12);
+      house.add(door);
+      [-1.25, 1.25].forEach(windowX => {
+        const window = new THREE.Mesh(
+          new THREE.BoxGeometry(0.7, 0.85, 0.14),
+          new THREE.MeshStandardMaterial({ color: "#e5bd70", emissive: "#9d6034", emissiveIntensity: 0.45 })
+        );
+        window.position.set(windowX, 2.45, 2.12);
+        house.add(window);
+      });
+      scene.add(house);
+    }
+
+    function resizeCityScene() {
+      if (!city3d) return;
+      const width = boardElement.clientWidth;
+      const height = boardElement.clientHeight;
+      if (!width || !height) return;
+      city3d.renderer.setSize(width, height, false);
+      city3d.camera.aspect = width / height;
+      city3d.camera.updateProjectionMatrix();
+    }
+
+    function updateCityCamera() {
+      if (!city3d || !players.length) return;
+      const player = players[currentPlayerIndex];
+      if (!player) return;
+      const current = city3d.track[player.position];
+      const next = city3d.track[(player.position + 1) % city3d.track.length];
+      cityBaseYaw = Math.atan2(-(next.x - current.x), -(next.z - current.z));
+      city3d.camera.position.set(current.x, 1.7, current.z);
+      city3d.camera.rotation.order = "YXZ";
+      city3d.camera.rotation.set(cityLookPitch, cityBaseYaw + cityLookYaw, 0);
+    }
+
+    function animateCityScene() {
+      if (!city3d || game.style.display === "none") {
+        if (city3d) city3d.animationFrame = null;
+        return;
+      }
+      city3d.animationFrame = requestAnimationFrame(animateCityScene);
+      const pulse = 1.1 + Math.sin(performance.now() * 0.006) * 0.2;
+      city3d.lamps.forEach(lamp => { lamp.intensity = pulse; });
+      const threatTint = cityThreat >= 70 ? "#4c3a3b" : cityThreat >= 40 ? "#48483f" : "#414e43";
+      city3d.scene.fog.color.set(threatTint);
+      city3d.scene.background.set(threatTint);
+      city3d.renderer.render(city3d.scene, city3d.camera);
+    }
+
+    function startCityAnimation() {
+      if (city3d && city3d.animationFrame === null) {
+        city3d.animationFrame = requestAnimationFrame(animateCityScene);
+      }
     }
 
     function buildBoard() {
@@ -1103,17 +1818,21 @@
       center.className = "board-center";
       center.style.gridRow = "2 / span 3";
       center.style.gridColumn = "2 / span 3";
-      center.innerHTML = '<span id="dice-face" class="dice-face" aria-label="Würfel">⚄</span><h2>Die Pest geht um</h2><p>Erkunde die Gassen, sammle Vorräte und entscheide, wem du vertraust.</p><span id="round-pill" class="round-pill"></span><div class="city-status"><div class="city-status-line"><span id="city-mood">Unruhig</span><span id="center-threat-value">10%</span></div><div class="city-meter"><div id="center-threat-meter" class="city-meter-fill"></div></div></div><div id="discoveries" class="discovery-list" aria-label="Erkundete Orte"></div><section class="center-event" aria-live="polite"><h3 id="center-event-title" class="center-event-title"></h3><p id="center-event-text" class="center-event-text"></p></section>';
+      center.innerHTML = '<span id="dice-face" class="dice-face" aria-label="Würfel">⚄</span><h2>Die Pest geht um</h2><p>Erkunde die Gassen, sammle Vorräte und entscheide, wem du vertraust.</p><span id="round-pill" class="round-pill"></span><div class="city-status"><div class="city-status-line"><span id="city-mood">Unruhig</span><span id="center-threat-value">10%</span></div><div class="city-meter"><div id="center-threat-meter" class="city-meter-fill"></div></div></div><div id="discoveries" class="discovery-list" aria-label="Erkundete Orte"></div><span id="city3d-hint" class="city-view-hint">Ziehe mit Maus oder Touch, um dich umzusehen. Würfle, um weiterzugehen.</span><section class="center-event" aria-live="polite"><h3 id="center-event-title" class="center-event-title"></h3><p id="center-event-text" class="center-event-text"></p></section>';
       choiceBox = document.createElement("div");
       choiceBox.id = "choice-box";
       choiceBox.className = "choice-box";
       center.querySelector(".center-event").append(choiceBox);
       boardElement.append(center);
+      attachCityScene();
     }
 
     function render() {
       renderPlayers();
       renderTokens();
+      resizeCityScene();
+      updateCityCamera();
+      startCityAnimation();
       game.classList.toggle("high-threat", cityThreat >= 40);
       game.classList.toggle("critical-threat", cityThreat >= 70);
       const cappedDay = gameMode === "competitive" ? day : Math.min(day, 10);
@@ -1133,8 +1852,9 @@
         : `${active.name} (${roleInfo(active.role).name}) ist am Zug. Wähle deine Aktion für Tag ${day}.`;
 
       const waitingForChoice = pendingPlayer !== null;
+      const onlineTurnLocked = networkRole === "guest" && currentPlayerIndex !== localNetworkPlayerIndex;
       actionsElement.querySelectorAll("button").forEach(button => {
-        button.disabled = gameOver || waitingForChoice || !active.alive;
+        button.disabled = gameOver || waitingForChoice || onlineTurnLocked || !active.alive;
       });
       const medicineButton = actionsElement.querySelector('[data-action="medicine"]');
       const activeResources = getResources(active);
@@ -1195,11 +1915,20 @@
             );
             card.append(badges);
           }
-          const quest = document.createElement("div");
+          const quest = document.createElement("details");
           quest.className = "player-quest";
-          quest.textContent = player.quest.complete
-            ? `Auftrag erledigt: ${player.quest.text} ✓`
-            : `Auftrag: ${player.quest.text} (${player.quest.progress}/${player.quest.goal})`;
+          const summary = document.createElement("summary");
+          const completedQuests = player.quests.filter(item => item.complete).length;
+          summary.textContent = `Aufträge ${completedQuests}/${player.quests.length} · Belohnungen`;
+          const questList = document.createElement("div");
+          questList.className = "quest-list";
+          player.quests.forEach(item => {
+            const questItem = document.createElement("div");
+            questItem.className = `quest-item${item.complete ? " complete" : ""}`;
+            questItem.textContent = `${item.complete ? "✓" : "○"} ${item.text} (${item.progress}/${item.goal}) · ${formatQuestReward(item.reward)}`;
+            questList.append(questItem);
+          });
+          quest.append(summary, questList);
           card.append(quest);
         }
         playersElement.append(card);
@@ -1288,14 +2017,14 @@
 
     function startMiniGame(player, action) {
       const settings = {
-        scavenge: { title: "Vorräte suchen", rounds: 3, targetWidth: 29, instruction: "Stoppe die Nadel im grünen Bereich." },
-        medicine: { title: "Heilkräuter mischen", rounds: 2, targetWidth: 34, instruction: "Treffer verbessern die Wirkung des Krauts." },
-        craft: { title: "Schutzmaske nähen", rounds: 3, targetWidth: 23, instruction: "Je genauer du nähst, desto mehr Masken entstehen." }
+        scavenge: { title: "Vorräte suchen", rounds: 3, targetWidth: 29, duration: 1.15, instruction: "Stoppe die Nadel im grünen Bereich." },
+        medicine: { title: "Heilkräuter mischen", rounds: 2, targetWidth: 34, duration: 1.15, instruction: "Treffer verbessern die Wirkung des Krauts." },
+        craft: { title: "Schutzmaske nähen", rounds: 3, targetWidth: 23, duration: 1.15, instruction: "Je genauer du nähst, desto mehr Masken entstehen." }
       }[action];
       if (!settings) return;
 
       pendingPlayer = player;
-      miniGame = { player, action, settings, round: 0, successes: 0 };
+      miniGame = { player, action, settings, round: 0, successes: 0, difficulty: 0 };
       renderMiniGame();
       render();
     }
@@ -1311,16 +2040,18 @@
       const status = document.createElement("p");
       status.className = "mini-game-status";
       status.setAttribute("aria-live", "polite");
-      status.textContent = feedback || `Runde ${round + 1}/${settings.rounds} · Treffer: ${successes}`;
+      status.textContent = feedback || `Runde ${round + 1}/${settings.rounds} · Treffer: ${successes} · Schwierigkeit ${miniGame.difficulty + 1}`;
       const meter = document.createElement("div");
       meter.className = "mini-game-meter";
       meter.setAttribute("aria-label", "Timing-Anzeige");
+      const targetWidth = Math.max(10, settings.targetWidth - miniGame.difficulty * 5);
       const target = document.createElement("span");
       target.className = "mini-game-target";
-      target.style.left = `${Math.random() * (100 - settings.targetWidth)}%`;
-      target.style.width = `${settings.targetWidth}%`;
+      target.style.left = `${Math.random() * (100 - targetWidth)}%`;
+      target.style.width = `${targetWidth}%`;
       const marker = document.createElement("span");
       marker.className = "mini-game-marker";
+      marker.style.animationDuration = `${Math.max(0.55, settings.duration - miniGame.difficulty * 0.14)}s`;
       meter.append(target, marker);
 
       const stopButton = document.createElement("button");
@@ -1332,26 +2063,37 @@
       choiceBox.append(container);
     }
 
-    function stopMiniGame() {
+    function stopMiniGame(reportedHit) {
       if (!miniGame || pendingPlayer !== miniGame.player || gameOver) return;
       const target = choiceBox.querySelector(".mini-game-target");
       const marker = choiceBox.querySelector(".mini-game-marker");
       const targetBounds = target.getBoundingClientRect();
       const markerBounds = marker.getBoundingClientRect();
       const markerPosition = markerBounds.left + markerBounds.width / 2;
-      if (markerPosition >= targetBounds.left && markerPosition <= targetBounds.right) {
+      const hit = typeof reportedHit === "boolean"
+        ? reportedHit
+        : markerPosition >= targetBounds.left && markerPosition <= targetBounds.right;
+      if (networkRole === "guest") {
+        choiceBox.querySelector(".mini-game-stop").disabled = true;
+        sendGuestMessage({ type: "minigame-stop", hit, round: miniGame.round });
+        return;
+      }
+      if (hit) {
         miniGame.successes++;
+        miniGame.difficulty++;
       }
 
       miniGame.round++;
       if (miniGame.round === miniGame.settings.rounds) {
         resolveMiniGame();
+        broadcastNetworkState();
         return;
       }
-      const feedback = markerPosition >= targetBounds.left && markerPosition <= targetBounds.right
-        ? "Treffer! Weiter geht's."
+      const feedback = hit
+        ? "Treffer! Nächste Runde wird schneller und das Feld kleiner."
         : "Daneben – versuch es noch einmal.";
       renderMiniGame(feedback);
+      broadcastNetworkState();
     }
 
     function resolveMiniGame() {
@@ -1394,6 +2136,7 @@
           const made = adjustResource(player, "masks", masks, true);
           addLog(`${player.name} stellt ${made} Schutzmaske${made === 1 ? "" : "n"} her (${successes}/3 Treffer).`);
           if (made < masks) addLog("Dein Inventar ist voll. Weitere Masken musst du zurücklassen.");
+          if (made > 0) progressQuest(player, "craft");
         }
       }
       finishTurn(player);
@@ -1414,6 +2157,7 @@
         die.classList.add("rolling");
         addLog(`${player.name} würfelt eine ${roll} und zieht ${movement} ${movement === 1 ? "Feld" : "Felder"}.`);
         const destination = player.position + movement;
+        progressQuest(player, "travel");
         if (destination >= spaces.length) {
           changeHealth(player, 3);
           addLog("Du kommst an Start vorbei und gewinnst 3 Leben.");
@@ -1527,13 +2271,27 @@
 
     function presentChoices(player, prompt, choices, description) {
       pendingPlayer = player;
+      pendingChoice = {
+        playerIndex: players.indexOf(player),
+        prompt,
+        description,
+        choices: choices.map(choice => ({ ...choice }))
+      };
+      renderPendingChoice();
+      render();
+    }
+
+    function renderPendingChoice() {
+      if (!pendingChoice) return;
+      const { playerIndex, prompt, description, choices } = pendingChoice;
+      const player = players[playerIndex];
       document.getElementById("center-event-title").textContent = prompt;
       document.getElementById("center-event-text").textContent = description;
       choiceBox.replaceChildren();
       const question = document.createElement("p");
       question.textContent = "Deine Möglichkeiten:";
       choiceBox.append(question);
-      choices.forEach(choice => {
+      choices.forEach((choice, index) => {
         const button = document.createElement("button");
         button.className = "action";
         const fullLabel = document.createElement("span");
@@ -1552,10 +2310,17 @@
           .some(key => choice[key] < 0 && !canPayResource(player, key, choice[key]));
         button.disabled = Boolean(choice.disabled || cannotPay);
         if (button.disabled) button.title = "Dafür hast du nicht genug Vorräte.";
-        button.addEventListener("click", () => chooseEvent(player, choice));
+        button.addEventListener("click", () => {
+          if (networkRole === "guest") {
+            button.disabled = true;
+            sendGuestMessage({ type: "choice", index });
+            return;
+          }
+          chooseEvent(player, choice);
+          if (networkRole === "host") broadcastNetworkState();
+        });
         choiceBox.append(button);
       });
-      render();
     }
 
     function chooseEvent(player, choice) {
@@ -1581,6 +2346,7 @@
       if (choice.skip) player.skipNextTurn = true;
       addLog(choice.result);
       pendingPlayer = null;
+      pendingChoice = null;
       finishTurn(player);
     }
 
@@ -1630,6 +2396,7 @@
         render();
         return;
       }
+      if (player.alive) progressQuest(player, "survive");
       advanceTurn();
       render();
     }
@@ -1711,6 +2478,8 @@
       if (gameOver) return;
       gameOver = true;
       pendingPlayer = null;
+      pendingChoice = null;
+      miniGame = null;
       gameOverElement.textContent = message;
       addLog(message);
       render();
@@ -1718,17 +2487,51 @@
 
     actionsElement.addEventListener("click", event => {
       const button = event.target.closest("button[data-action]");
-      if (button && !button.disabled) takeAction(button.dataset.action);
+      if (!button || button.disabled) return;
+      if (networkRole === "guest") {
+        sendGuestMessage({ type: "action", action: button.dataset.action });
+        return;
+      }
+      takeAction(button.dataset.action);
+      if (networkRole === "host") broadcastNetworkState();
     });
 
     countSelect.addEventListener("change", renderNameInputs);
-    document.getElementById("start-button").addEventListener("click", startGame);
+    startButton.addEventListener("click", startGame);
+    document.getElementById("create-room").addEventListener("click", createOnlineRoom);
+    document.getElementById("join-room").addEventListener("click", joinOnlineRoom);
+    copyInviteButton.addEventListener("click", () => {
+      if (!inviteLinkInput.value) return;
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        inviteLinkInput.focus();
+        inviteLinkInput.select();
+        setNetworkStatus("Link markiert. Kopiere ihn mit Strg+C.", true);
+        return;
+      }
+      navigator.clipboard.writeText(inviteLinkInput.value).then(() => {
+        setNetworkStatus("Einladungslink kopiert. Teile ihn mit deinen Mitspielern.");
+      }).catch(error => {
+        console.error("Der Einladungslink konnte nicht kopiert werden.", error);
+        inviteLinkInput.focus();
+        inviteLinkInput.select();
+        setNetworkStatus("Link markiert. Kopiere ihn mit Strg+C.", true);
+      });
+    });
     document.getElementById("new-game").addEventListener("click", () => {
+      resetNetworkSession();
       game.style.display = "none";
       setup.style.display = "block";
       gameOver = true;
       document.body.classList.remove("playing");
       document.querySelector(".rules-menu").open = false;
+    });
+    const invitedRoom = new URLSearchParams(location.search).get("room");
+    if (invitedRoom && /^[A-HJ-NP-Z2-9]{6}$/i.test(invitedRoom)) {
+      roomCodeInput.value = invitedRoom.toUpperCase();
+      setNetworkStatus("Einladungslink erkannt. Wähle Name und Rolle und trete bei.");
+    }
+    window.addEventListener("beforeunload", () => {
+      if (peerClient && !peerClient.destroyed) peerClient.destroy();
     });
     renderNameInputs();
   </script>
