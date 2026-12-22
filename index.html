@@ -604,13 +604,15 @@
           <h2>So überlebst du</h2>
           <p class="rules">
             <strong>Reisen:</strong> Würfle – gerade Zahlen bringen dich 2 Felder weiter,
-            ungerade 1. Über Start erhältst du 5 Leben.
+            ungerade 1. Über Start erhältst du 3 Leben.
             <strong>Vorräte:</strong> Jede Person verbraucht pro Zug Nahrung; ohne Nahrung
             verlierst du 8 Leben. Inventarplätze sind begrenzt.
             <strong>Erkunden & Aufträge:</strong> Entdecke Orte und erfülle deinen persönlichen
             Auftrag für Vorräte. Stelle aus Stoff und Kräutern Schutzmasken her.
-            <strong>Pestwellen:</strong> Alle drei Tage steigt die Gefahr; ab 70% schadet
-            starkes Fieber. Auf dem Feld Tod entscheiden drei Würfe: Eine 6 bedeutet den Tod –
+            <strong>Ansteckung:</strong> Ab 50 Ansteckung verlierst du pro Zug Leben; ab 75
+            wird es deutlich gefährlicher. Kräuter und Ruhe senken die Ansteckung.
+            <strong>Pestwellen:</strong> Alle drei Tage steigt die Gefahr und verstärkt das Fieber.
+            Auf dem Feld Tod entscheiden drei Würfe: Eine 6 bedeutet den Tod –
             ausser die Wache rettet dich einmal. Im Koop gewinnt ihr, wenn mindestens eine
             Person Tag 10 überlebt.
           </p>
@@ -672,11 +674,11 @@
               </button>
               <button class="action" data-action="rest">
                 <strong>Zu Hause ausruhen</strong>
-                <small>Heile dich und senke deine Ansteckungsgefahr.</small>
+                <small>Heile 8 Leben und senke deine Ansteckung leicht.</small>
               </button>
               <button class="action" data-action="medicine">
                 <strong>Kräuter anwenden</strong>
-                <small>Verbrauche ein Kraut, um Leben und Gesundheit zurückzugewinnen.</small>
+                <small>Verbrauche ein Kraut, um Leben und Ansteckung zu senken.</small>
               </button>
               <button class="action" data-action="explore">
                 <strong>Stadt erkunden</strong>
@@ -703,21 +705,21 @@
     "use strict";
 
     const spaces = [
-      { name: "Start", type: "safe", icon: "🏠", note: "Start +5 Leben" },
+      { name: "Start", type: "safe", icon: "🏠", note: "Start +3 Leben" },
       { name: "Marktplatz", type: "event", icon: "🧺", note: "Ereignis" },
-      { name: "Brunnen", type: "heal", amount: 10, icon: "⛲", note: "+10 Leben" },
-      { name: "Arzt", type: "heal", amount: 20, icon: "⚕", note: "+20 Leben" },
+      { name: "Brunnen", type: "heal", amount: 6, icon: "⛲", note: "+6 Leben" },
+      { name: "Arzt", type: "heal", amount: 12, icon: "⚕", note: "+12 Leben" },
       { name: "Enge Gasse", type: "event", icon: "🏚", note: "Ereignis" },
-      { name: "Kirche", type: "heal", amount: 10, icon: "⛪", note: "+10 Leben" },
+      { name: "Kirche", type: "heal", amount: 6, icon: "⛪", note: "+6 Leben" },
       { name: "Wohnviertel", type: "event", icon: "🏘", note: "Ereignis" },
       { name: "Zuhause", type: "safe", icon: "🕯", note: "Sicherer Ort" },
       { name: "Markt", type: "event", icon: "🍞", note: "Ereignis" },
-      { name: "Brunnen", type: "heal", amount: 10, icon: "⛲", note: "+10 Leben" },
+      { name: "Brunnen", type: "heal", amount: 6, icon: "⛲", note: "+6 Leben" },
       { name: "Friedhof", type: "harm", amount: -15, icon: "⚰", note: "−15 Leben" },
       { name: "Straße", type: "event", icon: "🌫", note: "Ereignis" },
-      { name: "Kirche", type: "heal", amount: 5, icon: "⛪", note: "+5 Leben" },
+      { name: "Kirche", type: "heal", amount: 4, icon: "⛪", note: "+4 Leben" },
       { name: "Wohnviertel", type: "event", icon: "🏘", note: "Ereignis" },
-      { name: "Arzt", type: "heal", amount: 20, icon: "⚕", note: "+20 Leben" },
+      { name: "Arzt", type: "heal", amount: 12, icon: "⚕", note: "+12 Leben" },
       { name: "Tod", type: "death", icon: "☠", note: "Dreimal würfeln" }
     ];
 
@@ -730,13 +732,13 @@
     const colors = ["#c75750", "#62a7c0", "#d9b84e", "#81ae72"];
     const inventoryCapacity = 8;
     const roles = [
-      { id: "healer", name: "Heilerin / Arzt", icon: "⚕", description: "Heilkraut heilt 35 statt 22 Leben." },
+      { id: "healer", name: "Heilerin / Arzt", icon: "⚕", description: "Heilkraut heilt 24 statt 16 Leben." },
       { id: "scout", name: "Späherin / Späher", icon: "🧭", description: "Findet beim Suchen extra Nahrung und Stoff." },
       { id: "guard", name: "Wache", icon: "🛡", description: "Überlebt einmal eine gewürfelte 6 auf dem Feld Tod." },
       { id: "trader", name: "Händlerin / Händler", icon: "🪙", description: "Startet mit 2 zusätzlichen Rationen." }
     ];
     const locations = [
-      { id: "hospital", name: "Arzthaus", icon: "⚕", reward: "Heilung und ein Kraut", compactReward: "+18♥ +1🌿", health: 18, herbs: 1 },
+      { id: "hospital", name: "Arzthaus", icon: "⚕", reward: "Heilung und ein Kraut", compactReward: "+10♥ +1🌿", health: 10, herbs: 1 },
       { id: "market", name: "Alter Markt", icon: "🧺", reward: "Nahrung und Stoff", compactReward: "+2🥖 +1🧵", food: 2, cloth: 1 },
       { id: "monastery", name: "Klostergarten", icon: "🌿", reward: "Kräuter, Ansteckung −15", compactReward: "+1🌿 −15 Anst.", herbs: 1, infection: -15 },
       { id: "granary", name: "Speicher", icon: "🌾", reward: "3 Nahrung, Ansteckung +8", compactReward: "+3🥖 +8 Anst.", food: 3, infection: 8 },
@@ -758,14 +760,14 @@
       {
         text: "Du findest sauberes Wasser und heilkräftige Kräuter.",
         choices: [
-          { label: "Wasser trinken (+10 Leben)", health: 10, result: "Das tut gut." },
+          { label: "Wasser trinken (+6 Leben)", health: 6, result: "Das tut gut." },
           { label: "Kräuter einstecken (+1 Kraut)", herbs: 1, result: "Vielleicht brauchst du sie später." }
         ]
       },
       {
         text: "Deine Mutter drängt dich, zum Arzt zu gehen.",
         choices: [
-          { label: "Zum Arzt gehen (+20 Leben)", moveTo: 3, health: 20, result: "Der Arzt versorgt dich." },
+          { label: "Zum Arzt gehen (+12 Leben)", moveTo: 3, health: 12, result: "Der Arzt versorgt dich." },
           { label: "Lieber Vorräte holen (+1 Nahrung)", food: 1, result: "Du bleibst auf dem Markt." }
         ]
       },
@@ -773,7 +775,7 @@
         text: "Die Kirchenglocken läuten. Viele Menschen suchen dort Schutz.",
         choices: [
           { label: "In der Kirche beten (Ansteckung −20)", infection: -20, moveTo: 5, result: "Die Ruhe tut dir gut." },
-          { label: "Menschenmenge meiden", health: 4, result: "Du atmest draussen tief durch." }
+          { label: "Menschenmenge meiden", health: 3, result: "Du atmest draussen tief durch." }
         ]
       },
       {
@@ -793,7 +795,7 @@
       {
         text: "Eine Kräuterfrau bietet dir ihre Hilfe an.",
         choices: [
-          { label: "Wunde versorgen (+15 Leben)", health: 15, result: "Die Kräuterfrau verbindet deine Wunden." },
+          { label: "Wunde versorgen (+8 Leben)", health: 8, result: "Die Kräuterfrau verbindet deine Wunden." },
           { label: "Fieber senken (Ansteckung −25)", infection: -25, result: "Ein bitterer Trank kühlt dein Fieber." }
         ]
       },
@@ -814,14 +816,14 @@
       {
         text: "Ein Nachbar teilt seine warme Suppe mit dir.",
         choices: [
-          { label: "Suppe essen (+8 Leben)", health: 8, result: "Die Suppe wärmt dich." },
+          { label: "Suppe essen (+5 Leben)", health: 5, result: "Die Suppe wärmt dich." },
           { label: "Eine Ration für später einpacken (+1 Nahrung)", food: 1, result: "Du hebst die Ration für später auf." }
         ]
       },
       {
         text: "Du hilfst beim Wassertragen. Die Leute danken dir.",
         choices: [
-          { label: "Noch eine Runde helfen (+1 Nahrung)", food: 1, health: 5, result: "Du bekommst Brot und fühlst dich gebraucht." },
+          { label: "Noch eine Runde helfen (+1 Nahrung)", food: 1, health: 3, result: "Du bekommst Brot und fühlst dich gebraucht." },
           { label: "Früher nach Hause gehen (Ansteckung −10)", infection: -10, result: "Du vermeidest den grössten Trubel." }
         ]
       },
@@ -843,7 +845,7 @@
         text: "Ein Sturm reisst das Dach eines Lagerhauses auf.",
         choices: [
           { label: "Schnell Vorräte bergen (+2 Nahrung)", food: 2, infection: 10, result: "Du findest Proviant, wirst aber vom Regen durchnässt." },
-          { label: "Im Trockenen bleiben (+5 Leben)", health: 5, result: "Du wartest den Sturm sicher ab." }
+          { label: "Im Trockenen bleiben (+3 Leben)", health: 3, result: "Du wartest den Sturm sicher ab." }
         ]
       },
       {
@@ -1282,8 +1284,8 @@
         addLog(`${player.name} würfelt eine ${roll} und zieht ${movement} ${movement === 1 ? "Feld" : "Felder"}.`);
         const destination = player.position + movement;
         if (destination >= spaces.length) {
-          player.health = Math.min(100, player.health + 5);
-          addLog("Du kommst an Start vorbei und gewinnst 5 Leben.");
+          changeHealth(player, 3);
+          addLog("Du kommst an Start vorbei und gewinnst 3 Leben.");
         }
         player.position = destination % spaces.length;
         resolveSpace(player);
@@ -1304,14 +1306,14 @@
           addLog("Ein Kranker hustet in der Nähe. Du könntest dich angesteckt haben.");
         }
       } else if (action === "rest") {
-        changeHealth(player, 15);
-        changeInfection(player, -8);
+        changeHealth(player, 8);
+        changeInfection(player, -5);
         addLog(`${player.name} bleibt zu Hause und ruht sich aus.`);
         progressQuest(player, "heal");
       } else if (action === "medicine" && getResources(player).herbs > 0) {
         adjustResource(player, "herbs", -1);
-        changeHealth(player, player.role === "healer" ? 35 : 22);
-        changeInfection(player, -25);
+        changeHealth(player, player.role === "healer" ? 24 : 16);
+        changeInfection(player, -18);
         addLog(`${player.name} verwendet ein Heilkraut.`);
         progressQuest(player, "heal");
       } else if (action === "explore") {
@@ -1495,8 +1497,13 @@
     }
 
     function finishTurn(player) {
+      applyFeverDamage(player);
+      if (checkGameEnd()) {
+        render();
+        return;
+      }
       const inventory = getResources(player);
-      if (inventory.food > 0) {
+      if (player.alive && inventory.food > 0) {
         adjustResource(player, "food", -1);
         addLog(`${player.name} verbraucht eine Ration Nahrung.`);
       } else if (player.alive) {
@@ -1536,8 +1543,10 @@
       if (next.skipNextTurn) {
         next.skipNextTurn = false;
         addLog(`${next.name} muss wegen der Quarantäne eine Runde aussetzen.`);
+        applyFeverDamage(next);
+        if (checkGameEnd()) return;
         const inventory = getResources(next);
-        if (inventory.food > 0) {
+        if (next.alive && inventory.food > 0) {
           adjustResource(next, "food", -1);
           addLog(`${next.name} verbraucht eine Ration Nahrung.`);
         } else {
@@ -1548,15 +1557,22 @@
       }
     }
 
+    function applyFeverDamage(player) {
+      if (!player.alive || player.infection < 50) return;
+      const damage = player.infection >= 90 ? 15 : player.infection >= 75 ? 10 : 5;
+      changeHealth(player, -damage);
+      addLog(`${player.name} verliert ${damage} Leben durch das Fieber (${player.infection} Ansteckung).`);
+    }
+
     function plagueWave() {
-      cityThreat = Math.min(100, cityThreat + 20);
+      cityThreat = Math.min(100, cityThreat + 25);
       addLog(`Tag ${day}: Eine Fieberwelle geht durch die Stadt. Pestgefahr: ${cityThreat}%.`);
       players.forEach(player => {
         if (!player.alive) return;
-        changeInfection(player, 8 + Math.floor(cityThreat / 30) * 4);
-        if (cityThreat >= 70 && player.infection >= 60) {
-          changeHealth(player, -10);
-          addLog(`${player.name} ist schwer fiebrig und verliert 10 Leben.`);
+        changeInfection(player, 10 + Math.floor(cityThreat / 30) * 6);
+        if (cityThreat >= 60 && player.infection >= 50) {
+          changeHealth(player, -8);
+          addLog(`${player.name} ist schwer fiebrig und verliert 8 Leben.`);
         }
       });
       checkGameEnd();
